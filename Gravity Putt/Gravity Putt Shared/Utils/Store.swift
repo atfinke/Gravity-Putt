@@ -58,6 +58,23 @@ final class Store: NSObject, SKProductsRequestDelegate, SKPaymentTransactionObse
         #endif
     }
 
+    private static let reviewCheckpointKey = "lastReviewRequestCompletedHole"
+
+    func reviewRequestDue(after hole: HoleStat) -> Bool {
+        let last = defaults.integer(forKey: Self.reviewCheckpointKey)
+        if last == 0 {
+            return ((12...15).contains(hole.number) && hole.strokes == 1) || hole.number >= 16
+        }
+        return hasUnlimited && hole.number >= last && hole.number - last >= 18
+    }
+
+    func requestReviewIfDue(after hole: HoleStat, request: () -> Void) {
+        guard reviewRequestDue(after: hole) else { return }
+        // Record the request, not whether StoreKit actually displays its prompt.
+        defaults.set(hole.number, forKey: Self.reviewCheckpointKey)
+        request()
+    }
+
     var price: String? {
         guard let product = product else { return nil }
         let formatter = NumberFormatter()

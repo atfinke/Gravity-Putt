@@ -86,6 +86,50 @@ final class CourseTests: XCTestCase {
         super.tearDown()
     }
 
+    func testReviewRequestsUseCompletedHoleCheckpoint() {
+        var requests = 0
+        func complete(_ number: Int, _ strokes: Int, store: Store) {
+            store.requestReviewIfDue(after: HoleStat(n: number, d: 0, s: strokes)) { requests += 1 }
+        }
+
+        complete(11, 1, store: store)
+        complete(12, 2, store: store)
+        XCTAssertEqual(requests, 0)
+        complete(13, 1, store: store)
+        XCTAssertEqual(requests, 1)
+        let reopened = Store(defaults: defaults)
+        complete(13, 1, store: reopened)
+        complete(16, 2, store: reopened)
+        complete(31, 2, store: reopened)
+        XCTAssertEqual(requests, 1) // Free players never repeat.
+        defaults.set(true, forKey: Store.identifier)
+        complete(30, 1, store: reopened)
+        XCTAssertEqual(requests, 1)
+        complete(31, 2, store: reopened)
+        complete(31, 2, store: reopened)
+        complete(48, 1, store: reopened)
+        XCTAssertEqual(requests, 2)
+        complete(49, 2, store: reopened)
+        XCTAssertEqual(requests, 3)
+    }
+
+    func testReviewFallbackAndReturningPlayers() {
+        var requests = 0
+        func complete(_ number: Int, _ strokes: Int) {
+            store.requestReviewIfDue(after: HoleStat(n: number, d: 0, s: strokes)) { requests += 1 }
+        }
+        for number in 12...15 { complete(number, 2) }
+        XCTAssertEqual(requests, 0)
+        complete(16, 2)
+        XCTAssertEqual(requests, 1)
+        defaults.removeObject(forKey: "lastReviewRequestCompletedHole")
+        defaults.set(true, forKey: Store.identifier)
+        complete(42, 3)
+        XCTAssertEqual(requests, 2)
+        complete(42, 1)
+        XCTAssertEqual(requests, 2)
+    }
+
     private func game(_ saved: GameScene? = nil) -> GameScene {
         let scene = saved ?? GameScene()
         scene.store = store

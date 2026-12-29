@@ -416,9 +416,13 @@ class GameScene: SKScene, Codable {
             run(.sequence([.wait(forDuration: duration + 0.1), .run { [weak self] in self?.authenticate() }]))
         }
         #if !os(tvOS) && !targetEnvironment(simulator)
-        // Wait until the player has actually completed a hole beyond the free course.
-        if gameStats.holeNumber % 100 == 20 && store.hasUnlimited && view != nil {
-            run(.sequence([.wait(forDuration: duration + 0.1), .run { SKStoreReviewController.requestReview() }]))
+        if !Debugging.isRunningTests, presentingController != nil, view != nil,
+           let completed = gameStats.holeStats.last, store.reviewRequestDue(after: completed) {
+            run(.sequence([.wait(forDuration: duration + 0.1), .run { [weak self] in
+                guard let self, self.presentingController != nil, self.view?.scene === self,
+                      self.gameStats.holeStats.last == completed else { return }
+                self.store.requestReviewIfDue(after: completed) { SKStoreReviewController.requestReview() }
+            }]))
         }
         #endif
     }
