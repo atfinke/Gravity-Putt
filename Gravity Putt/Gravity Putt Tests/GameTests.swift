@@ -543,7 +543,8 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(updated.levels[0].goalRectLocalSpace, previous.goalRectLocalSpace)
         XCTAssertEqual(updated.levels[1].goalRectLocalSpace, LevelNode.courseHole(number: 19, seed: 0).goalRectLocalSpace)
         finish(updated)
-        XCTAssertEqual(updated.player.position, newTee)
+        // SpriteKit rounds node transforms to float precision on device.
+        XCTAssertLessThan(updated.player.position.distance(to: newTee), 0.001)
         XCTAssertTrue(updated.needsUnlock)
 
         stats.hitShot(power: 20)
