@@ -1,21 +1,11 @@
 devices([
-   	"iPad (7th generation)",
-	"iPhone 8 Plus",
-	"iPad Pro (11-inch) (2nd generation)",
-	"iPad Pro (12.9-inch) (4th generation)",
-	"iPhone 8",
-	"iPhone 8 Plus",
-	"iPhone 11",
-	"iPhone 11 Pro",
-	"iPhone 11 Pro Max",
+  "iPhone 17 Pro Max",
+  "iPad Pro 13-inch (M5)"
 ])
 
-languages([
-  "en-US"
-])
-
+languages(["en-US"])
 scheme "GravityPuttScreenshots-iOS"
-
+concurrent_simulators false
+output_directory "./Fastlane/captures"
 clear_previous_screenshots false
-
 project "./Gravity Putt.xcodeproj"
