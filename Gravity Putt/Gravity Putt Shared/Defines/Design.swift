@@ -10,10 +10,10 @@ import CoreGraphics
 import Foundation
 
 struct Design {
-    // Course generation is independent of the current iPhone window or posture.
-    static let iOSCourseSize = CGSize(width: 1000, height: 800)
+    // Keep saved layouts and physics independent of window size and posture.
+    static let courseSize = CGSize(width: 1000, height: 800)
 
-    static let colors: Bool = true
+    static let maximumZoom: CGFloat = 1.6
 
     static let leaderboardButtonSize: CGFloat = 28
 
@@ -28,18 +28,12 @@ struct Design {
 
     static let planetFieldStrength: Float = 1.2
 
-    static let aimAssistInnerRadius: CGFloat = 8
+    static let minimumPull: CGFloat = 12
+    static let maximumPull: CGFloat = 200
 
-    static let levelTransitionDuration: TimeInterval = 2
-    static let levelTransitionTimingFunction: ((Float) -> Float) = {
-        return { time in
-            if time < 0.5 {
-                return 2.0 * time * time
-            } else {
-                return 1.0 - 2.0 * (time - 1.0) * (time - 1.0)
-            }
-        }
-    }()
+    static let captureHold: TimeInterval = 0.18
+    static let levelTransitionDuration: TimeInterval = 1.42
+    static let levelTransitionTimingFunction: (Float) -> Float = { t in t * t * (3 - 2 * t) }
 }
 
 // World coordinates retain their aspect ratio while the viewport fills the view.
@@ -56,10 +50,5 @@ struct GameViewport {
                             courseSize.height / viewSize.height)
         sceneSize = CGSize(width: viewSize.width * unitsPerPoint,
                            height: viewSize.height * unitsPerPoint)
-    }
-
-    func hudOrigin(safeArea: CGRect) -> CGPoint {
-        return CGPoint(x: -sceneSize.width / 2 + (safeArea.minX + 30) * unitsPerPoint,
-                       y: sceneSize.height / 2 - (safeArea.maxY - 30) * unitsPerPoint)
     }
 }

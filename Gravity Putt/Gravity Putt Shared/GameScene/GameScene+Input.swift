@@ -10,33 +10,33 @@ import SpriteKit
 
 extension GameScene {
     
-    private func inputDown(sceneLocation: CGPoint, cameraLocation: CGPoint) {
+    private func isOverBack(_ point: CGPoint) -> Bool {
+        !backLabel.isHidden && abs(point.x - backLabel.position.x) <= 44 * backLabel.xScale &&
+            abs(point.y - backLabel.position.y) <= 22 * backLabel.yScale
+    }
+
+    func inputDown(sceneLocation: CGPoint, cameraLocation: CGPoint) {
+        pressedBack = false
+        pressedAction = nil
         isTargetingInput = false
-        guard introLabel.parent == nil else { return }
-        
-        let pos = unlockLevelsNode.position
-        let buyButton = unlockLevelsNode.button.frame.offsetBy(dx: pos.x,
-                                                               dy: pos.y)
-        let restoreButton = unlockLevelsNode.restoreButton.frame.offsetBy(dx: pos.x,
-                                                                          dy: pos.y)
-        
         if unlockLevelsNode.parent != nil {
-            if buyButton.contains(cameraLocation) {
-                attemptUnlockPurchase()
-                return
-            } else if restoreButton.contains(cameraLocation) {
-                attemptRestore()
-                return
-            }
+            let point = unlockLevelsNode.convert(cameraLocation, from: cameraNode)
+            pressedAction = unlockLevelsNode.action(at: point)
+            return
         }
-        
-        guard unlockLevelsNode.parent == nil else { return }
-        
-        if leaderboardRect.contains(cameraLocation) {
+        guard canPlay else { return }
+        if isOverBack(cameraLocation) {
+            pressedBack = true
+            return
+        }
+        #if !os(tvOS)
+        let padding = 20 * scoreNode.xScale
+        if !scoreNode.isHidden && scoreNode.calculateAccumulatedFrame()
+            .insetBy(dx: -padding, dy: -padding).contains(cameraLocation) {
             showLeaderboard()
             return
         }
-        
+        #endif
         isTargetingInput = true
         #if os(tvOS)
         setTargeting(startLocation: sceneLocation + CGPoint(x: 0, y: -levelSize.height/2 + 100))
@@ -45,9 +45,9 @@ extension GameScene {
         #endif
     }
     
-    private func inputMoved(sceneLocation: CGPoint, cameraLocation: CGPoint) {
+    func inputMoved(sceneLocation: CGPoint, cameraLocation: CGPoint) {
         guard isTargetingInput else { return }
-        guard introLabel.parent == nil && unlockLevelsNode.parent == nil else { return }
+        guard canPlay else { return }
 
         #if os(tvOS)
         setTargeting(pullBackLocation: sceneLocation + CGPoint(x: 0, y: -levelSize.height/2 + 100))
@@ -56,10 +56,27 @@ extension GameScene {
         #endif
     }
     
-    private func inputUp(sceneLocation: CGPoint, cameraLocation: CGPoint) {
+    func inputUp(sceneLocation: CGPoint, cameraLocation: CGPoint) {
+        if pressedBack {
+            pressedBack = false
+            if isOverBack(cameraLocation) { leavePreview() }
+            return
+        }
+        if let action = pressedAction {
+            pressedAction = nil
+            let point = unlockLevelsNode.convert(cameraLocation, from: cameraNode)
+            guard unlockLevelsNode.parent != nil, unlockLevelsNode.action(at: point) == action else { return }
+            switch action {
+            case .buy: store.purchase()
+            case .restore: store.restore()
+            case .retry: store.loadPrice()
+            case .play: playForItSelected()
+            }
+            return
+        }
         guard isTargetingInput else { return }
         isTargetingInput = false
-        guard introLabel.parent == nil && unlockLevelsNode.parent == nil else { return }
+        guard canPlay else { return }
 
         #if os(tvOS)
         finishedTargeting(pullBackLocation: sceneLocation + CGPoint(x: 0, y: -levelSize.height/2 + 100))
@@ -69,6 +86,8 @@ extension GameScene {
     }
     
     private func inputCancelled() {
+        pressedBack = false
+        pressedAction = nil
         isTargetingInput = false
         aimAssist.run(.fadeOut(withDuration: 0.15))
     }

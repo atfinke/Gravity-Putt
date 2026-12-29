@@ -2,64 +2,37 @@
 //  LeaderboardButton.swift
 //  Gravity Putt
 //
-//  Created by Andrew Finke on 4/10/20.
-//  Copyright © 2020 Andrew Finke. All rights reserved.
-//
 
 import SpriteKit
 
-class LeaderboardButton: SKNode {
-
+final class LeaderboardButton: SKNode {
     var isEnabled = false {
-        didSet {
-            children.forEach { $0.alpha = isEnabled ? 1 : 0.45 }
-        }
+        didSet { alpha = isEnabled ? 1 : 0.65 }
     }
 
-    // MARK: - Initalization -
+    private static let icon = CircleRenderer.disc(pixels: 128) { ctx in
+        ctx.setFillColor(red: 0.38, green: 0.20, blue: 0.76, alpha: 0.85)
+        ctx.setStrokeColor(red: 0.9, green: 0.83, blue: 1, alpha: 1)
+        ctx.setLineWidth(0.085)
+        ctx.addEllipse(in: CGRect(x: -0.93, y: -0.93, width: 1.86, height: 1.86))
+        ctx.drawPath(using: .fillStroke)
+        ctx.setStrokeColor(red: 1, green: 1, blue: 1, alpha: 1)
+        ctx.setLineCap(.round)
+        ctx.setLineWidth(0.19)
+        for (i, height) in [CGFloat(0.09), 0.44, 0.23].enumerated() {
+            let x = CGFloat(i - 1) * 0.32
+            ctx.move(to: CGPoint(x: x, y: -0.33))
+            ctx.addLine(to: CGPoint(x: x, y: height))
+        }
+        ctx.strokePath()
+    }
 
     override init() {
         super.init()
-        let rendererSize = CGSize(width: Design.leaderboardButtonSize + 2,
-                                  height: Design.leaderboardButtonSize + 2)
-        let renderer = ContextRenderer(size: rendererSize)
-        let image = renderer.image { ctx in
-            SKColor.purple.withAlphaComponent(0.75).setFill()
-
-            let center = CGPoint(x: rendererSize.width / 2, y: rendererSize.height / 2)
-            ctx.cgContext.addArc(center: center,
-                                 radius: Design.leaderboardButtonSize / 2,
-                                 startAngle: 0,
-                                 endAngle: CGFloat.pi * 2,
-                                 clockwise: true)
-            ctx.cgContext.fillPath()
-
-            ctx.cgContext.beginPath()
-            SKColor.white.setStroke()
-            ctx.cgContext.setLineWidth(2)
-            ctx.cgContext.addArc(center: center,
-                                 radius: Design.leaderboardButtonSize / 2,
-                                 startAngle: 0,
-                                 endAngle: CGFloat.pi * 2,
-                                 clockwise: true)
-            ctx.cgContext.strokePath()
-
-            ctx.cgContext.beginPath()
-            SKColor.white.setFill()
-            ctx.cgContext.addRects([
-                CGRect(x: center.x - 6.5, y: center.y - 1, width: 4, height: 7),
-                CGRect(x: center.x - 2, y: center.y - 6, width: 4, height: 12),
-                CGRect(x: center.x + 2.5, y: center.y - 3, width: 4, height: 9)
-            ])
-            ctx.cgContext.fillPath()
-        }
-        let body = SKSpriteNode(texture: SKTexture(image: image))
-        body.alpha = 0.45
-        addChild(body)
+        let side = Design.leaderboardButtonSize
+        addChild(SKSpriteNode(texture: Self.icon, size: CGSize(width: side, height: side)))
+        alpha = 0.65
     }
 
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }

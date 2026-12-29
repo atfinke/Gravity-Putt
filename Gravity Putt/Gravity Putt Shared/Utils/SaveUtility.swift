@@ -2,80 +2,105 @@
 //  SaveUtility.swift
 //  Gravity Putt
 //
-//  Created by Andrew Finke on 4/8/20.
-//  Copyright © 2020 Andrew Finke. All rights reserved.
-//
 
 import Foundation
 
-struct SaveUtility {
+/// Keep the original local file for migration. Once iCloud identifies the
+/// player, a different account must never inherit or upload this player's file.
+final class SaveUtility {
+    private static let saveQueue = DispatchQueue(label: "com.andrewfinke.save", qos: .utility)
+    private static let ownerKey = "courseSaveOwner"
+    private let defaults: UserDefaults
+    private let directory: URL
+    private(set) var owner: String?
 
-    // MARK: - Properties -
+    init(directory: URL? = nil, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        owner = defaults.string(forKey: Self.ownerKey)
+        if let directory = directory {
+            self.directory = directory
+        } else {
+            #if os(macOS)
+            self.directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Gravity Putt", isDirectory: true)
+            #else
+            self.directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            #endif
+        }
+    }
 
-    static private let sceneURL: URL = {
-        #if os(macOS)
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Gravity Putt")
-        try? FileManager.default
-            .createDirectory(at: dir,
-                             withIntermediateDirectories: true,
-                             attributes: nil)
-        #else
-        let dir = FileManager.default
-            .urls(for: .documentDirectory, in: .userDomainMask)[0]
-        #endif
-        let url = dir.appendingPathComponent("scene_data")
-        print("Using data @ \(url)")
-        return url
-    }()
-
-    static private let saveQueue = DispatchQueue(label: "com.andrewfinke.save", qos: .utility)
-
-    // MARK: - Helpers -
+    private func name(for owner: String?) -> String {
+        guard let owner = owner else { return "scene_data" }
+        let id = Data(owner.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_")
+        return "scene_data." + id
+    }
 
     static func loadScene() -> GameScene {
-        guard Debugging.isLoadingOn else {
-            return GameScene()
-        }
-        do {
-            #if os(tvOS)
-            let data = UserDefaults.standard.data(forKey: "data") ?? Data()
-            #else
-            let data = try Data(contentsOf: SaveUtility.sceneURL)
-            #endif
-            let scene = try JSONDecoder().decode(GameScene.self, from: data)
-            return scene
-        } catch {
-            return GameScene()
-        }
+        guard Debugging.isLoadingOn else { return GameScene() }
+        let disk = SaveUtility()
+        let scene = disk.read() ?? GameScene()
+        scene.cloudSave = CloudSave(disk: disk)
+        return scene
+    }
+
+    func read() -> GameScene? { read(owner: owner) }
+
+    func read(owner: String?) -> GameScene? {
+        let name = name(for: owner)
+        let file = directory.appendingPathComponent(name)
+        let data: Data?
+        #if os(tvOS)
+        data = defaults.data(forKey: owner == nil ? "data" : name)
+        #else
+        data = Self.saveQueue.sync { try? Data(contentsOf: file) }
+        #endif
+        guard let data = data else { return nil }
+        return try? JSONDecoder().decode(GameScene.self, from: data)
+    }
+
+    // Stage a newly selected account before redirecting future saves to it.
+    func select(owner: String, data: Data) throws {
+        try write(data, for: owner, immediately: true)
+        self.owner = owner
+        defaults.set(owner, forKey: Self.ownerKey)
     }
 
     static func save(scene: GameScene) {
-        SaveUtility.saveQueue.async {
-            do {
-                let data = try JSONEncoder().encode(scene)
-                #if os(tvOS)
-                UserDefaults.standard.set(data, forKey: "data")
-                #else
-                try data.write(to: SaveUtility.sceneURL)
-                #endif
-            } catch {
-                fatalError(error.localizedDescription)
-            }
-        }
-    }
-    
-    static func fastlaneSave(data: Data) {
+        guard let sync = scene.cloudSave else { return }
         do {
-            #if os(tvOS)
-            UserDefaults.standard.set(data, forKey: "data")
-            #else
-            try data.write(to: SaveUtility.sceneURL)
-            #endif
+            let archive = try CourseArchive(scene: scene)
+            sync.save(archive, scene: scene)
         } catch {
-            fatalError(error.localizedDescription)
+            print("Unable to encode Gravity Putt: \(error.localizedDescription)")
         }
     }
 
+    func write(_ data: Data, immediately: Bool) throws {
+        try write(data, for: owner, immediately: immediately)
+    }
+
+    private func write(_ data: Data, for owner: String?, immediately: Bool) throws {
+        let name = name(for: owner)
+        #if os(tvOS)
+        defaults.set(data, forKey: owner == nil ? "data" : name)
+        #else
+        let file = directory.appendingPathComponent(name)
+        let write = { [directory] in
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        }
+        if immediately {
+            try Self.saveQueue.sync(execute: write)
+        } else {
+            Self.saveQueue.async {
+                do { try write() }
+                catch { print("Unable to save Gravity Putt: \(error.localizedDescription)") }
+            }
+        }
+        #endif
+    }
+
+    static func finishPendingWrites() {
+        saveQueue.sync {}
+    }
 }

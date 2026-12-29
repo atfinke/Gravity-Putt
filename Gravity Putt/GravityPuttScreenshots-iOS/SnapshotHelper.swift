@@ -183,7 +183,7 @@ open class Snapshot: NSObject {
                 simulator = regex.stringByReplacingMatches(in: simulator, range: range, withTemplate: "")
 
                 let path = screenshotsDir.appendingPathComponent("\(simulator)-\(name).png")
-                try screenshot.pngRepresentation.write(to: path)
+                try screenshot.galleryPNG().write(to: path)
             } catch let error {
                 NSLog("Problem writing screenshot: \(name) to \(screenshotsDir)/\(simulator)-\(name).png")
                 NSLog(error.localizedDescription)
@@ -221,7 +221,7 @@ open class Snapshot: NSObject {
 
             homeDir = usersDir.appendingPathComponent(user)
         #else
-            #if arch(i386) || arch(x86_64)
+            #if targetEnvironment(simulator)
                 guard let simulatorHostHome = ProcessInfo().environment["SIMULATOR_HOST_HOME"] else {
                     throw SnapshotError.cannotFindSimulatorHomeDirectory
                 }
@@ -300,4 +300,4 @@ private extension CGFloat {
 
 // Please don't remove the lines below
 // They are used to detect outdated configuration files
-// SnapshotHelperVersion [1.21]
+// SnapshotHelperVersion [1.22]

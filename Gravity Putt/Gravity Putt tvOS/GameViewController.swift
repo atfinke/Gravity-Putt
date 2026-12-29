@@ -11,7 +11,7 @@ import SpriteKit
 
 class GameViewController: UIViewController {
 
-    let scene = SaveUtility.loadScene()
+    private(set) var scene = SaveUtility.loadScene()
     let skView: SKView = {
         let view = SKView()
         view.ignoresSiblingOrder = true
@@ -34,7 +34,14 @@ class GameViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         scene.presentingController = self
-        view.backgroundColor = .black
+        scene.replaceScene = { [weak self] next in
+            guard let self = self else { return }
+            self.scene = next
+            next.updateViewport(viewSize: self.view.bounds.size,
+                                safeArea: self.view.bounds.inset(by: self.view.safeAreaInsets))
+            self.skView.presentScene(next)
+        }
+        view.backgroundColor = CourseSky.background
 
         let recognizer = UITapGestureRecognizer(target: self, action: #selector(pressedPlayPause))
         recognizer.allowedPressTypes = [NSNumber(value: UIPress.PressType.playPause.rawValue)]
@@ -44,10 +51,11 @@ class GameViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         skView.frame = view.bounds
+        scene.updateViewport(viewSize: view.bounds.size, safeArea: view.bounds.inset(by: view.safeAreaInsets))
         view.addSubview(skView)
         skView.presentScene(scene)
 
-        UIView.animate(withDuration: 1.0) {
+        UIView.animate(withDuration: 0.2) {
             self.skView.alpha = 1
         }
     }

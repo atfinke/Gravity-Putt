@@ -16,14 +16,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
-        #if DEBUG
-        if UserDefaults.standard.bool(forKey: "FASTLANE_SNAPSHOT") {
-            guard let url = Bundle.main.url(forResource: "fastlane_scene_data", withExtension: nil), let data = try? Data(contentsOf: url) else { fatalError() }
-            
-            SaveUtility.fastlaneSave(data: data)
-        }
-        #endif
-        
         #if !targetEnvironment(simulator)
         FirebaseApp.configure()
         #endif
@@ -48,8 +40,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
+        #if DEBUG && targetEnvironment(simulator)
+        // Hosted tests create their own scene, store and save state.
+        let testing = NSClassFromString("XCTestCase") != nil
+        window.rootViewController = testing ? UIViewController() : GameViewController()
+        #else
         window.rootViewController = GameViewController()
+        #endif
         self.window = window
         window.makeKeyAndVisible()
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        SaveUtility.finishPendingWrites()
+        AnalyticsUtility.shared.flushQueue()
     }
 }

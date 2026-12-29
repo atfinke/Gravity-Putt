@@ -13,7 +13,11 @@ class GameViewController: UIViewController {
 
     // MARK: - Properties -
 
-    let scene = SaveUtility.loadScene()
+    #if DEBUG && targetEnvironment(simulator)
+    private(set) var scene = StoreScreenshotScene.make() ?? SaveUtility.loadScene()
+    #else
+    private(set) var scene = SaveUtility.loadScene()
+    #endif
     let skView: SKView = {
         let view = SKView()
         view.ignoresSiblingOrder = true
@@ -36,7 +40,13 @@ class GameViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         scene.presentingController = self
-        view.backgroundColor = .black
+        scene.replaceScene = { [weak self] next in
+            guard let self = self else { return }
+            self.scene = next
+            self.updateViewport()
+            self.skView.presentScene(next)
+        }
+        view.backgroundColor = CourseSky.background
         view.addSubview(skView)
     }
 
@@ -46,7 +56,7 @@ class GameViewController: UIViewController {
 
         guard skView.scene == nil, view.bounds.width > 0, view.bounds.height > 0 else { return }
         skView.presentScene(scene)
-        UIView.animate(withDuration: 1.0) {
+        UIView.animate(withDuration: 0.2) {
             self.skView.alpha = 1
         }
     }

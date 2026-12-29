@@ -10,543 +10,541 @@ import SpriteKit
 import StoreKit
 
 class GameScene: SKScene, Codable {
-    
-    // MARK: - Types -
-    
     enum CodingKeys: String, CodingKey {
-        case lastLevel
-        case levels
-        case gameStats
+        case lastLevel, levels, gameStats, restingPosition, skySeed, round
     }
-    
-    // MARK: - Properties -
-    
-    // Nodes
+
     let aimAssist = AimAssist()
     let cameraNode = SKCameraNode()
-    let strokesLabel = SKLabelNode()
-    let holeLabel = SKLabelNode()
-    let introLabel = SKLabelNode()
+    let scoreNode = SKNode()
     let leaderboardButton = LeaderboardButton()
-    let backgroundColorNode = SKSpriteNode(color: .white, size: CGSize(width: 10, height: 10))
-    
+    private let strokesLabel = SKLabelNode()
+    private let holeLabel = SKLabelNode()
+    let hint = SKLabelNode()
+    let backLabel = SKLabelNode()
+    var pressedBack = false
+    var round = RoundProgress()
+    private var savedBeforeRounds = false
+    var previewingShot = false
+    var checkingShot = false
+    var offerMessage: String?
+    var cloudSave: CloudSave?
+    var replaceScene: ((GameScene) -> Void)?
     let unlockLevelsNode = UnlockLevelsNode()
-    var starDepthNodes = [[StarDepthNode]]()
-    var restingOnPlanet: Planet?
+
+    let courseSky = CourseSky()
+    var lastStarZoom: CGFloat = 1
+    var starDepthNodes = [StarDepthNode]()
+    var lastStarCenter = CGPoint.zero
     var contactPlanet: Planet? {
         didSet {
             oldValue?.gravityField.isExclusive = false
             contactPlanet?.gravityField.isExclusive = true
         }
     }
-    
+
     // Player
     var isOffscreenResetQueued = false
-    var isPerformingOffscreenReset = false
-    var isPlayerReadyForHit = true {
-        didSet {
-            let alpha: CGFloat = isPlayerReadyForHit ? 1.0 : 0.5
-            aimAssist.update(componentAlphas: alpha)
-        }
-    }
+    var impactPlanet: Planet?
+    var isPlayerReadyForHit = true
     var playerNeedsPhysicsBodyDynamics = false
     var playerVelocityModifier: CGFloat = 1.0
-    let player: Player = {
-        let player = Player(radius: Design.playerRadius)
-        player.zRotation = -CGFloat.pi / 2
-        return player
-    }()
-    
-    var playerPathNodes = [SKSpriteNode]()
-    var playerPathLastPosition: CGPoint?
-    let playerPathTexture = CircleRenderer.create(radius: Design.playerPathNodeRadius)
-    
-    // Levels
-    #if os(iOS)
-    var levelSize = Design.iOSCourseSize
-    private var viewportViewSize: CGSize = .zero
-    private var viewportSafeArea: CGRect = .zero
-    private var hudScale: CGFloat = 1
-    #else
-    var levelSize: CGSize = .zero
-    #endif
+    let player = Player(radius: Design.playerRadius)
+    let trail = ShotTrail()
+
+    let levelSize = Design.courseSize
     private var hasSetupScene = false
+    var isTransitioning = false
+    private var prepareOfferAtRest = false
+    var offerViewport: (size: CGSize, safeArea: CGRect)?
+    private var activeFrameRate = 60
+    private var restingSince: TimeInterval?
+    private var lastTick: TimeInterval = 0
+    var previousFrame: TimeInterval?
+    private var frameInterval: TimeInterval = 1.0 / 60
     var levels = [LevelNode]()
     var lastLevel: LevelNode?
+    private weak var tee: Goal?
     var activeLevelGoalNode: Goal?
     var activeLevelGoalNodeWorldSpace: SKCircleRect?
     var planetNodesWorldSpace = [[Planet: SKCircleRect]]()
-    let workQueue = DispatchQueue(label: "com.andrewfinke.create", qos: .userInitiated)
-    
-    // Other
-    var leaderboardRect = CGRect()
+
+    private(set) var didShowPrice = false
+    private var dragOrigin = CGPoint.zero
+    var pressedAction: UnlockLevelsNode.Action?
     var isTargetingInput = false
-    var holeDurationTimer: Timer?
-    
+    var restingPosition: CGPoint?
+
+    // The purchase boundary also applies on relaunch and during StoreKit callbacks.
+    var needsUnlock: Bool {
+        !store.hasUnlimited && gameStats.holeNumber > round.freeThrough && !previewingShot
+    }
+    var canPlay: Bool {
+        !isTransitioning && !checkingShot && isPlayerReadyForHit && !needsUnlock &&
+            round.putt == nil && unlockLevelsNode.parent == nil
+    }
+
     var gameStats = GameStats()
     let leaderboardUtility = LeaderboardUtility()
     let hapticsUtility = HapticsUtility()
-    
-    var presentingController: SKController? {
-        didSet {
-            #if !os(iOS)
-            guard let presentingSize = presentingController?.view.frame.size else { fatalError() }
-            let usableHeight = size.width / presentingSize.width * presentingSize.height
-            levelSize = CGSize(width: size.width, height: usableHeight)
-            #endif
-        }
-    }
-    let store = Store()
-    
-    // MARK: - Initalization -
-    
+    weak var presentingController: SKController?
+    var store = Store.shared
+
+    // MARK: - Initialization and saves
+
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     override init(size: CGSize) {
-        super.init(size: CGSize(width: 1000, height: 800))
-    }
-    
-    override init() {
-        #if os(iOS)
-        super.init(size: Design.iOSCourseSize)
-        #else
-        super.init()
-        #endif
+        super.init(size: size)
         scaleMode = .aspectFill
-        store.unlockStateUpdated = { success in
-            DispatchQueue.main.async {
-                if self.unlockLevelsNode.parent != nil {
-                    let action: SKAction = .sequence([
-                        .fadeOut(withDuration: 0.15),
-                        .removeFromParent()
-                    ])
-                    self.unlockLevelsNode.run(action)
-                }
-            }
-        }
     }
-    
-    required public convenience init(from decoder: Decoder) throws {
+
+    override convenience init() {
+        self.init(size: Design.courseSize)
+    }
+
+    required convenience init(from decoder: Decoder) throws {
         self.init()
-        
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        self.lastLevel = try? values.decode(LevelNode.self, forKey: .lastLevel)
-        self.levels = try values.decode([LevelNode].self, forKey: .levels)
-        self.gameStats = try values.decode(GameStats.self, forKey: .gameStats)
-        
-        if let level = lastLevel {
-            addChild(level)
+        gameStats = try values.decode(GameStats.self, forKey: .gameStats)
+        if let saved = try values.decodeIfPresent(RoundProgress.self, forKey: .round) {
+            round = saved
+        } else {
+            savedBeforeRounds = true
         }
-        
-        for level in levels {
-            addChild(level)
-            
-            var adjusted = [Planet: SKCircleRect]()
-            level.localSpacePlanets.forEach { adjusted[$0.key] = $0.value.offset(by: level.position) }
-            planetNodesWorldSpace.append(adjusted)
+        if let seed = try values.decodeIfPresent(UInt32.self, forKey: .skySeed) {
+            courseSky.route = SkyRoute(seed: seed)
         }
-        moveToNextLevel(isFirstLevel: true, duration: nil)
+        lastLevel = try values.decodeIfPresent(LevelNode.self, forKey: .lastLevel)
+        levels = try values.decode([LevelNode].self, forKey: .levels)
+        restingPosition = try values.decodeIfPresent(CGPoint.self, forKey: .restingPosition)
     }
-    
-    public func encode(to encoder: Encoder) throws {
+
+    func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(lastLevel, forKey: .lastLevel)
-        try container.encode(levels, forKey: .levels)
         try container.encode(gameStats, forKey: .gameStats)
+        try container.encode(round, forKey: .round)
+        try container.encode(courseSky.route.seed, forKey: .skySeed)
+        try container.encodeIfPresent(lastLevel, forKey: .lastLevel)
+        try container.encode(levels, forKey: .levels)
+        try container.encodeIfPresent(restingPosition, forKey: .restingPosition)
     }
-    
-    // MARK: - Setup -
-    
+
+    func save() {
+        guard view != nil else { return }
+        SaveUtility.save(scene: self)
+    }
+
+    // MARK: - Setup
+
     func setupScene() {
         guard !hasSetupScene else { return }
         hasSetupScene = true
-        setupCamera()
-        
-        backgroundColorNode.color = .randomBackgroundColor
-        backgroundColorNode.xScale = size.width / 10 * 2
-        backgroundColorNode.yScale = size.height / 10 * 2
-        backgroundColorNode.zPosition = ZPosition.background.rawValue
-        backgroundColorNode.position = cameraNode.position
-        addChild(backgroundColorNode)
-        
-        if gameStats.holeNumber == 1 {
-            introLabel.numberOfLines = 2
-            introLabel.color = .white
-            introLabel.attributedText = NSAttributedString.stylized(string: "Gravity\nPutt",
-                                                               size: 40,
-                                                               weight: .semibold)
-            introLabel.position = CGPoint(x: -size.width / 2 + introLabel.frame.width, y: 0)
-            introLabel.zPosition = ZPosition.introLabel.rawValue
-            addChild(introLabel)
-            
-            addLevel()
-            addLevel()
-            
-            player.position = levels[1].position // some far off place
-            
-            let action: SKAction = .sequence([
-                .wait(forDuration: 4),
-                .run {
-                    self.moveToNextLevel(isFirstLevel: true,
-                                         duration: Design.levelTransitionDuration * 2)
-                }
-            ])
-            run(action)
-        }
-        levels[0].addingStartingPositionGoal()
-        
-        aimAssist.alpha = 0.0
-        addChild(aimAssist)
-        addChild(player)
-        
-        createDepthNodes()
-        physicsWorld.contactDelegate = self
-
-        #if os(iOS)
-        updateViewport(viewSize: viewportViewSize, safeArea: viewportSafeArea)
-        #endif
-
-        #if DEBUG
-        if UserDefaults.standard.bool(forKey: "FASTLANE_SNAPSHOT") {
-            gameStats.hitShot(power: 1)
-            gameStats.hitShot(power: 1)
-            updateScoreLabel()
-            
-            let action: SKAction = .sequence([
-                .wait(forDuration: 4),
-                .run {
-                    self.moveToNextLevel(isFirstLevel: false)
-                    self.gameStats.hitShot(power: 1)
-                    self.updateScoreLabel()
-                },
-                .wait(forDuration: 4),
-                .run {
-                    self.moveToNextLevel(isFirstLevel: false)
-                    self.gameStats.hitShot(power: 1)
-                    self.updateScoreLabel()
-                }
-            ])
-            run(action)
-        }
-        #endif
-    }
-    
-    func setupCamera() {
+        if let view = view { activeFrameRate = view.preferredFramesPerSecond }
         cameraNode.zPosition = ZPosition.hud.rawValue
         addChild(cameraNode)
         camera = cameraNode
-        
-        let inset: CGFloat = 40
-        leaderboardButton.position = CGPoint(x: -levelSize.width / 2 + inset,
-                                             y: -levelSize.height / 2 + inset)
-        cameraNode.addChild(leaderboardButton)
-        
-        strokesLabel.horizontalAlignmentMode = .left
-        strokesLabel.verticalAlignmentMode = .center
-        strokesLabel.alpha = 1
-        strokesLabel.position = CGPoint(x: leaderboardButton.position.x + Design.leaderboardButtonSize,
-                                        y: leaderboardButton.position.y)
-        cameraNode.addChild(strokesLabel)
-        
-        holeLabel.horizontalAlignmentMode = .left
-        holeLabel.verticalAlignmentMode = .center
-        holeLabel.alpha = 1
-        
-        cameraNode.addChild(holeLabel)
-        
-        updateScoreLabel()
-        
-        if gameStats.holeNumber == 1 {
-            strokesLabel.alpha = 0
-            holeLabel.alpha = 0
-            leaderboardButton.alpha = 0
+        cameraNode.addChild(scoreNode)
+        scoreNode.addChild(leaderboardButton)
+        for label in [strokesLabel, holeLabel] {
+            label.horizontalAlignmentMode = .left
+            label.verticalAlignmentMode = .center
+            scoreNode.addChild(label)
+        }
+        strokesLabel.position.x = Design.leaderboardButtonSize / 2 + 10
+
+        #if os(tvOS)
+        let instruction = "Swipe back on the remote to putt."
+        #else
+        let instruction = "Drag left anywhere. Release to putt."
+        #endif
+        hint.attributedText = .stylized(string: instruction, size: 16, weight: .semibold, rounded: true)
+        hint.alpha = 0.9
+        hint.verticalAlignmentMode = .center
+        cameraNode.addChild(hint)
+        backLabel.attributedText = .stylized(string: "‹ Back", size: 17, weight: .semibold, rounded: true,
+                                             outline: CourseSky.background)
+        backLabel.verticalAlignmentMode = .center
+        backLabel.isHidden = true
+        cameraNode.addChild(backLabel)
+        backgroundColor = CourseSky.background
+        courseSky.zPosition = ZPosition.background.rawValue - cameraNode.zPosition
+        courseSky.resize(to: size)
+        cameraNode.addChild(courseSky)
+        aimAssist.alpha = 0
+        addChild(aimAssist)
+        addChild(player)
+        addChild(trail)
+        physicsWorld.contactDelegate = self
+        store.onChange = { [weak self] in self?.refreshUnlock() }
+
+        if savedBeforeRounds { prepareSavedRound() }
+        if let previous = lastLevel {
+            previous.goalNode.removeFromParent()
+            attach(previous)
+        }
+        for level in levels { attach(level) }
+        if levels.isEmpty { addLevel() }
+        tee = levels[0].addTee()
+        if levels.count == 1 { addLevel() }
+        activateLevel(duration: 0)
+        createDepthNodes()
+        if let putt = round.putt {
+            resumeSavedPutt(putt)
+        } else {
+            save()
         }
     }
-    
-    #if os(iOS)
+
     func updateViewport(viewSize: CGSize, safeArea: CGRect) {
         guard let viewport = GameViewport(viewSize: viewSize, courseSize: levelSize) else { return }
-        viewportViewSize = viewSize
-        viewportSafeArea = safeArea
-        size = viewport.sceneSize
-        hudScale = viewport.unitsPerPoint
-
-        // Keep enough background for the existing camera's maximum 1.6x zoom-out.
-        backgroundColorNode.xScale = size.width / 10 * 2
-        backgroundColorNode.yScale = size.height / 10 * 2
-        guard hasSetupScene else { return }
-
-        leaderboardButton.setScale(hudScale)
-        strokesLabel.setScale(hudScale)
-        holeLabel.setScale(hudScale)
-        leaderboardButton.position = viewport.hudOrigin(safeArea: safeArea)
-        strokesLabel.position = CGPoint(x: leaderboardButton.position.x + Design.leaderboardButtonSize * hudScale,
-                                        y: leaderboardButton.position.y)
-        updateScoreLabel()
-
-        if introLabel.parent != nil {
-            introLabel.setScale(hudScale)
-            introLabel.position = CGPoint(x: 0, y: 0)
+        if size != viewport.sceneSize {
+            size = viewport.sceneSize
+            if isPlayerReadyForHit, let point = restingPosition {
+                cameraNode.removeAction(forKey: "playerZoom")
+                cameraNode.setScale(restingZoom(at: point))
+            }
+            courseSky.resize(to: size)
+            resizeDepthNodes()
         }
-    }
-    #endif
-
-    // MARK: - Level Management -
-    
-    func updateScoreLabel() {
-        strokesLabel.attributedText = NSAttributedString.stylized(string: "\(gameStats.completedHolesStrokes)",
-            size: 18, weight: .semibold)
-        
-        holeLabel.attributedText = NSAttributedString.stylized(string: "+\(gameStats.holeStrokes)",
-            size: 15, weight: .semibold)
-        
-        #if os(iOS)
-        let spacingScale = hudScale
-        let touchPadding = 20 * hudScale
+        let unit = viewport.unitsPerPoint
+        #if os(tvOS)
+        let scale: CGFloat = 2
         #else
-        let spacingScale: CGFloat = 1
-        let touchPadding: CGFloat = 40
+        let scale: CGFloat = 1
         #endif
-        let xOffset = strokesLabel.position.x + strokesLabel.frame.size.width + 5 * spacingScale
-        holeLabel.position = CGPoint(x: xOffset,
-                                     y: leaderboardButton.position.y)
-        
-        leaderboardRect = leaderboardButton.calculateAccumulatedFrame()
-            .union(strokesLabel.frame)
-            .union(holeLabel.frame)
-            .insetBy(dx: -touchPadding, dy: -touchPadding)
-    }
-    
-    func addLevel() {
-        let level = LevelNode(size: levelSize, number: gameStats.holeNumber + levels.count)
-        level.goalNode.gravityField.isEnabled = false
-        
-        if let finalLevel = levels.last {
-            let positionX = finalLevel.position.x
-                + finalLevel.goalRectLocalSpace.center.x
-                - level.startRectLocalSpace.center.x
-            let positionY = finalLevel.position.y
-                + finalLevel.goalRectLocalSpace.center.y
-                - level.startRectLocalSpace.center.y
-            level.position = CGPoint(x: positionX, y: positionY)
-        } else {
-            level.position = CGPoint(x: size.width, y: -level.startRectLocalSpace.center.y)
+        let bottom = size.height / 2 - safeArea.maxY * unit
+        let centerX = safeArea.midX * unit - size.width / 2
+        scoreNode.setScale(unit * scale)
+        let inset = (Design.leaderboardButtonSize / 2 + 14) * scoreNode.xScale
+        let leading = (Design.leaderboardButtonSize / 2 + 7) * scoreNode.xScale
+        scoreNode.position = CGPoint(x: safeArea.minX * unit - size.width / 2 + leading, y: bottom + inset)
+        hint.setScale(unit * scale)
+        backLabel.setScale(unit * scale)
+        backLabel.position = CGPoint(x: safeArea.minX * unit - size.width / 2 + 47 * unit,
+                                     y: size.height / 2 - (safeArea.minY + 27) * unit)
+        hint.position = CGPoint(x: centerX, y: bottom + inset)
+        offerViewport = (viewSize, safeArea)
+        unlockLevelsNode.setScale(unit)
+        layoutHint()
+        if unlockLevelsNode.parent != nil {
+            layoutOffer()
         }
-        
-        levels.append(level)
-        addChild(level)
-        
-        var adjusted = [Planet: SKCircleRect]()
-        level.localSpacePlanets.forEach { adjusted[$0.key] = $0.value.offset(by: level.position) }
-        planetNodesWorldSpace.append(adjusted)
     }
-    
-    func moveToNextLevel(isFirstLevel: Bool = false,
-                         duration: TimeInterval? = Design.levelTransitionDuration) {
-        let transitionDuration = duration ?? 0.5
-        let transitionTiming = Design.levelTransitionTimingFunction
-        
-        // Remove the last last level (that was kept in case the user hits backwards)
-        let removeAfterTransitionAction: SKAction = .remove(after: transitionDuration)
-        
-        if isFirstLevel {
-            introLabel.run(.remove(after: transitionDuration))
-        } else {
-            if let lastLevel = lastLevel {
-                lastLevel.run(removeAfterTransitionAction)
-                planetNodesWorldSpace.removeFirst()
-            }
-            lastLevel = levels.removeFirst()
-            gameStats.completedHole()
-            
-            workQueue.async {
-                self.addLevel()
-                SaveUtility.save(scene: self)
-                
-                let stats = self.gameStats
-                self.leaderboardUtility.submit(stats: stats)
-            }
+
+    func updateScoreLabel() {
+        scoreNode.isHidden = gameStats.holeNumber < 3
+        // Keep the digits readable as bright planet rims pass under the score.
+        let outline = CourseSky.background.withAlphaComponent(0.9)
+        strokesLabel.attributedText = .stylized(string: "\(gameStats.completedHolesStrokes)",
+                                               size: 19, weight: .heavy, rounded: true, outline: outline)
+        holeLabel.attributedText = .stylized(string: "+\(gameStats.holeStrokes)",
+                                            size: 16, weight: .bold, rounded: true,
+                                            color: SKColor(red: 0.83, green: 0.78, blue: 1, alpha: 1),
+                                            outline: outline)
+        holeLabel.position = CGPoint(x: strokesLabel.frame.maxX + 7, y: -1)
+        updateShotHint()
+    }
+
+    // MARK: - Round offer
+
+    private var offerTee: CGPoint {
+        unlockLevelsNode.convert(.zero, from: player)
+    }
+
+    private func layoutOffer() {
+        unlockLevelsNode.courseZoom = cameraNode.xScale
+        unlockLevelsNode.courseRimAlpha = player.rimAlpha
+        let bounds = CGRect(origin: .zero, size: size)
+        unlockLevelsNode.layout(size: offerViewport?.size ?? size,
+                                safeArea: offerViewport?.safeArea ?? bounds)
+        if !isTransitioning {
+            unlockLevelsNode.animateEntry(at: CGFloat(UnlockLevelsNode.entryDuration), from: .zero)
         }
+    }
+
+    func presentOffer(animated: Bool) {
+        let offer = unlockLevelsNode
+        offer.acceptsInput = false
+        updatePlayButton()
+        cameraNode.addChild(offer)
+        layoutOffer()
+        player.isHidden = true
+        if animated {
+            func frame(_ scene: GameScene, _ time: CGFloat) {
+                let node = scene.unlockLevelsNode
+                let finish = node.convert(CGPoint.zero, from: scene.player)
+                node.animateEntry(at: time, from: finish)
+            }
+            frame(self, 0)
+            let entry = SKAction.customAction(withDuration: UnlockLevelsNode.entryDuration) { [weak self] _, t in
+                if let scene = self { frame(scene, t) }
+            }
+            offer.run(.sequence([entry, .run { [weak self] in
+                guard let scene = self else { return }
+                // Twilight is now opaque. Reveal the saved hole's sky on exit.
+                scene.courseSky.show(hole: scene.gameStats.holeNumber)
+                scene.cameraNode.position = scene.levels[0].position
+                scene.activeLevelGoalNode?.alpha = 1
+                scene.updateScoreLabel()
+                scene.isTransitioning = false
+                scene.unlockLevelsNode.acceptsInput = true
+                scene.refreshUnlock()
+            }]))
+        } else {
+            offer.acceptsInput = true
+        }
+        store.prepareOffer()
+        if let details = store.offer { offer.update(details) }
+    }
+
+    func dismissOffer() {
+        guard unlockLevelsNode.acceptsInput else { return }
+        pressedAction = nil
+        unlockLevelsNode.acceptsInput = false
         updateScoreLabel()
-        
-        let genAction: SKAction = .sequence([
-            .wait(forDuration: transitionDuration),
-            .run {
-                PlanetAssetsPrewarm.shared.isEnabled = true
-                AnalyticsUtility.shared.flushQueue()
+        guard previousFrame != nil else {
+            unlockLevelsNode.removeFromParent()
+            player.isHidden = false
+            launchConfirmedShotIfNeeded()
+            return
+        }
+        isTransitioning = true
+        resumeFrameRate()
+        let exit = SKAction.customAction(withDuration: UnlockLevelsNode.exitDuration) { [weak self] _, t in
+            guard let scene = self else { return }
+            scene.unlockLevelsNode.animateExit(at: t, tee: scene.offerTee)
+        }
+        unlockLevelsNode.run(.sequence([exit, .run { [weak self] in
+            guard let scene = self else { return }
+            scene.player.isHidden = false
+            scene.unlockLevelsNode.removeFromParent()
+            scene.isTransitioning = false
+            scene.launchConfirmedShotIfNeeded()
+        }]))
+    }
+
+    func refreshUnlock() {
+        if store.hasUnlimited {
+            if previewingShot && round.putt == nil {
+                previewingShot = false
+                updateShotHint()
             }
-        ])
-        run(genAction)
-        
-        // Last Goal Animation
-        if let newLastLevel = lastLevel {
-            let goalNode = newLastLevel.goalNode
-            goalNode.gravityField.removeFromParent()
-            goalNode.borderNode.removeAllActions()
-            
-            let nextColor = goalNode.borderNode.color.withAlphaComponent(1)
-            let finalColor = SKColor(red: 1, green: 1, blue: 1, alpha: 1)
-            let initalColorChangeDuration = transitionDuration * (1 / 4)
-            let nextColorChangeDuration = transitionDuration * (3 / 4)
-            
-            let currentRotation = goalNode.borderNode.zRotation
-            let minAmountToRotate = -CGFloat.pi * 5
-            let estimatedNewRotation = currentRotation + minAmountToRotate
-            
-            let rotationRounding = -CGFloat.pi * (1 / 2)
-            let rotationPadding = rotationRounding - estimatedNewRotation.truncatingRemainder(dividingBy: rotationRounding)
-            let finalRotation = estimatedNewRotation + rotationPadding
-            
-            let scaleFactor: CGFloat = Design.goalAsStartScale
-            
-            let lastGoalBorderAction: SKAction = .group([
-                .scale(to: scaleFactor, duration: transitionDuration),
-                .rotate(toAngle: finalRotation, duration: transitionDuration),
-                .sequence([
-                    .colorize(with: nextColor, colorBlendFactor: 1, duration: initalColorChangeDuration),
-                    .colorize(with: finalColor, colorBlendFactor: 1, duration: nextColorChangeDuration)
-                ])
-            ])
-            lastGoalBorderAction.timingFunction = transitionTiming
-            
-            let lastGoalInnerAction: SKAction = .group([
-                .fadeOut(withDuration: transitionDuration),
-                .scale(to: scaleFactor, duration: transitionDuration),
-                .rotate(toAngle: -finalRotation, duration: transitionDuration),
-                .remove(after: transitionDuration)
-            ])
-            lastGoalInnerAction.timingFunction = transitionTiming
-            
-            goalNode.borderNode.run(lastGoalBorderAction)
-            goalNode.innerNode.run(lastGoalInnerAction)
-            goalNode.label.run(.remove(after: transitionDuration))
+            if checkingShot {
+                checkingShot = false
+                updateShotHint()
+            }
         }
-        
-        // Update the new level variables
-        let newActiveLevel = levels[0]
-        let newActiveGoal = newActiveLevel.goalNode
-        newActiveGoal.gravityField.isEnabled = true
-        activeLevelGoalNode = newActiveGoal
-        
-        let cameraPosition = CGPoint(x: newActiveLevel.position.x + newActiveLevel.frame.size.width / 2,
-                                     y: newActiveLevel.position.y + newActiveLevel.frame.size.height / 2)
-        activeLevelGoalNodeWorldSpace = newActiveLevel.goalRectLocalSpace.offset(by: newActiveLevel.position)
-        
-        // Fade in new goal
-        let goalAlphaAction: SKAction = .sequence([
-            .wait(forDuration: transitionDuration - 0.5),
-            .fadeIn(withDuration: 0.75)
-        ])
-        goalAlphaAction.timingMode = .easeInEaseOut
-        newActiveGoal.run(goalAlphaAction)
-        
-        // Move camera
-        if transitionDuration > 0.5 {
-            let cameraPositionAction = SKAction.move(to: cameraPosition, duration: transitionDuration)
-            cameraPositionAction.timingFunction = transitionTiming
-            cameraNode.run(cameraPositionAction)
-            
-            let cameraOffset = cameraPosition - cameraNode.position
-            updateDepthNodes(forCameraPosition: cameraPosition,
-                             offset: cameraOffset,
-                             duration: transitionDuration)
+        if checkingShot && unlockLevelsNode.parent == nil { return }
+        if isTransitioning {
+            if unlockLevelsNode.parent != nil, let details = store.offer { unlockLevelsNode.update(details) }
+            return
+        }
+        guard needsUnlock else {
+            if unlockLevelsNode.parent != nil {
+                dismissOffer()
+            } else if store.hasUnlimited {
+                launchConfirmedShotIfNeeded()
+            }
+            return
+        }
+        if unlockLevelsNode.parent == nil { presentOffer(animated: false) }
+        guard let offer = store.offer else { return }
+        updatePlayButton()
+        unlockLevelsNode.update(offer)
+        if !didShowPrice, offer.price != nil, !offer.state.isBusy {
+            didShowPrice = true
+            AnalyticsUtility.shared.queue(event: "unlimitedOfferShown",
+                                          parameters: ["number": gameStats.holeNumber.description])
+            AnalyticsUtility.shared.flushQueue()
+        }
+    }
+
+    // MARK: - Level management
+
+    private func attach(_ level: LevelNode) {
+        level.goalNode.gravityField.isEnabled = false
+        addChild(level)
+        planetNodesWorldSpace.append(level.localSpacePlanets.mapValues { $0.offset(by: level.position) })
+    }
+
+    private func addLevel() {
+        let level = LevelNode.courseHole(number: gameStats.holeNumber + levels.count,
+                                         seed: courseSky.route.seed)
+        if let previous = levels.last ?? lastLevel {
+            level.position = previous.position + previous.goalRectLocalSpace.center - level.startRectLocalSpace.center
+        }
+        levels.append(level)
+        attach(level)
+    }
+
+    func moveToNextLevel(duration requestedDuration: TimeInterval? = nil) {
+        guard !isTransitioning, !needsUnlock, gameStats.holeStrokes > 0 else { return }
+        let distance = cameraNode.position.distance(to: levels[1].position)
+        let travel = Design.levelTransitionDuration + 0.00085 * (Double(distance) - 670)
+        let duration = requestedDuration ?? min(1.70, max(1.20, travel))
+        let earnedRound = round.finishHole(gameStats)
+        previewingShot = false
+        offerMessage = nil
+        gameStats.completedHole()
+        restingPosition = nil
+        #if !targetEnvironment(simulator)
+        if view != nil { leaderboardUtility.submit(stats: gameStats) }
+        #endif
+
+        if let previous = lastLevel {
+            if duration == 0 { previous.removeFromParent() }
+            else { previous.run(.remove(after: duration)) }
+            planetNodesWorldSpace.removeFirst()
+        }
+        if duration > 0 {
+            tee?.run(.sequence([.fadeOut(withDuration: 0.24), .removeFromParent()]))
         } else {
-            cameraNode.position = cameraPosition
+            tee?.removeFromParent()
         }
-        
-        if Design.colors {
-            let backgroundAction: SKAction = .group([
-                .colorize(with: .randomBackgroundColor, colorBlendFactor: 1, duration: transitionDuration),
-                .move(to: cameraPosition, duration: transitionDuration)
-            ])
-            backgroundAction.timingFunction = transitionTiming
-            backgroundColorNode.run(backgroundAction)
-        }
-        
-        // Player updates
-        resetPlayerPosition()
-        playerVelocityModifier = 1.0
-        
+        lastLevel = levels.removeFirst()
+        tee = lastLevel?.goalNode
+        addLevel()
+        activateLevel(duration: duration, earnedRound: earnedRound)
+        if earnedRound { celebrateRound() }
+        save()
+
         if gameStats.holeNumber == 3 {
-            let fadeAction: SKAction = .sequence([
-                .wait(forDuration: transitionDuration),
-                .fadeIn(withDuration: transitionDuration / 2)
-            ])
-            strokesLabel.run(fadeAction)
-            holeLabel.run(fadeAction)
-            leaderboardButton.run(fadeAction)
-            introLabel.run(.remove(after: transitionDuration))
-            let action: SKAction = .sequence([
-                .wait(forDuration: transitionDuration + 0.1),
-                .run(authenticate)
-            ])
-            run(action)
-        } else if gameStats.holeNumber % 100 == 11 {
-            #if !os(tvOS)
-            let action: SKAction = .sequence([
-                .wait(forDuration: transitionDuration + 0.1),
-                .run {
-                     SKStoreReviewController.requestReview()
-                }
-            ])
-            run(action)
-            #endif
-        } else if gameStats.holeNumber >= 19 && !store.hasUnlockedAllLevels() {
-            #if !os(tvOS)
-            unlockLevelsNode.alpha = 0
-            unlockLevelsNode.updatePrice()
-            cameraNode.addChild(unlockLevelsNode)
-            let action: SKAction = .sequence([
-                .wait(forDuration: transitionDuration),
-                .fadeIn(withDuration: 0.5)
-            ])
-            unlockLevelsNode.run(action)
-            #endif
+            run(.sequence([.wait(forDuration: duration + 0.1), .run { [weak self] in self?.authenticate() }]))
         }
-        
-        if gameStats.holeNumber == 19 {
-            AnalyticsUtility.shared.queue(event: "completed18", parameters: nil)
-        } else if gameStats.holeNumber == 20 {
-            AnalyticsUtility.shared.queue(event: "completed19", parameters: nil)
+        #if !os(tvOS) && !targetEnvironment(simulator)
+        // Wait until the player has actually completed a hole beyond the free course.
+        if gameStats.holeNumber % 100 == 20 && store.hasUnlimited && view != nil {
+            run(.sequence([.wait(forDuration: duration + 0.1), .run { SKStoreReviewController.requestReview() }]))
         }
+        #endif
     }
-    
+
+    private func activateLevel(duration transitionDuration: TimeInterval, earnedRound: Bool = false) {
+        let animate = transitionDuration > 0
+        isTransitioning = animate
+        prepareOfferAtRest = gameStats.holeNumber == round.freeThrough && !store.hasUnlimited
+        if prepareOfferAtRest { didShowPrice = false }
+        if !animate || !needsUnlock { updateScoreLabel() }
+        AnalyticsUtility.shared.flushQueue()
+
+        let level = levels[0]
+        let goal = level.goalNode
+        goal.gravityField.isEnabled = true
+        activeLevelGoalNode = goal
+        activeLevelGoalNodeWorldSpace = level.goalRectLocalSpace.offset(by: level.position)
+        resetPlayerPosition(to: restingPosition)
+        guard animate else {
+            goal.alpha = 1
+            cameraNode.position = level.position
+            courseSky.show(hole: gameStats.holeNumber)
+            if round.putt?.isChallenge != true { refreshUnlock() }
+            return
+        }
+
+        let ace = gameStats.holeStats.last?.strokes == 1
+        tee?.becomeTee(duration: transitionDuration, ace: ace)
+        #if os(iOS)
+        if ace && transitionDuration >= Design.captureHold { highlightAce(at: player.position) }
+        #endif
+
+        if needsUnlock {
+            // Finish here. Move to the next numbered hole behind Twilight.
+            presentOffer(animated: true)
+            return
+        }
+
+        let hold = min(earnedRound ? 0.42 : Design.captureHold, transitionDuration)
+        let glide = transitionDuration - hold
+        let move = SKAction.move(to: level.position, duration: glide)
+        move.timingFunction = Design.levelTransitionTimingFunction
+        courseSky.glide(to: gameStats.holeNumber, after: hold, duration: glide)
+        // Give the eye a destination before the camera comes to rest.
+        let revealBy = max(0, transitionDuration - 1.0 / 15)
+        let fade = min(0.53, revealBy)
+        goal.run(.sequence([.wait(forDuration: revealBy - fade), .fadeIn(withDuration: fade)]))
+        cameraNode.run(.sequence([.wait(forDuration: hold), move, .run { [weak self] in
+            guard let self = self else { return }
+            self.courseSky.show(hole: self.gameStats.holeNumber)
+            self.isTransitioning = false
+        }]))
+    }
+
     // MARK: - Aiming -
-    
-    func setTargeting(startLocation: CGPoint) {
-        aimAssist.update(tailLength: 0)
-        aimAssist.position = startLocation
-        aimAssist.run(.fadeIn(withDuration: 0.15))
+
+    func resumeFrameRate() {
+        restingSince = nil
+        if let view = view, view.preferredFramesPerSecond != activeFrameRate {
+            view.preferredFramesPerSecond = activeFrameRate
+        }
     }
-    
+
+    func setTargeting(startLocation: CGPoint) {
+        guard canPlay else { return }
+        resumeFrameRate()
+        aimAssist.removeAllActions()
+        aimAssist.update(tailLength: 0)
+        // Keep the pull fixed under the finger if the zoom is still settling.
+        dragOrigin = cameraNode.convert(startLocation, from: self)
+        player.removeAction(forKey: "return")
+        player.alpha = 1
+        aimAssist.position = player.position
+        aimAssist.run(.fadeIn(withDuration: 0.08))
+    }
+
     func setTargeting(pullBackLocation: CGPoint) {
-        let magnitude = pullBackLocation.distance(to: aimAssist.position)
-        let angle = -atan2(pullBackLocation.x - aimAssist.position.x,
-                           pullBackLocation.y - aimAssist.position.y)
+        guard canPlay else { return }
+        let pull = cameraNode.convert(pullBackLocation, from: self) - dragOrigin
+        let magnitude = hypot(pull.x, pull.y)
+        let angle = -atan2(pull.x, pull.y)
         aimAssist.zRotation = angle + CGFloat.pi
-        
-        let length = min(magnitude, 200)
+
+        let length = min(magnitude, Design.maximumPull)
         aimAssist.update(tailLength: length)
     }
-    
+
     func finishedTargeting(pullBackLocation: CGPoint) {
-        aimAssist.run(.fadeOut(withDuration: 0.15))
-        
-        guard isPlayerReadyForHit, let physicsBody = player.physicsBody else { return }
-        PlanetAssetsPrewarm.shared.isEnabled = false
-        
-        if gameStats.holeStrokes == 0 {
-            gameStats.holeDuration = 0
+        aimAssist.removeAllActions()
+        aimAssist.run(.fadeOut(withDuration: 0.10))
+
+        let magnitude = cameraNode.convert(pullBackLocation, from: self).distance(to: dragOrigin)
+        guard canPlay, magnitude >= Design.minimumPull, player.physicsBody != nil else { return }
+        setTargeting(pullBackLocation: pullBackLocation)
+
+        let power = max(min(magnitude, Design.maximumPull) / 4, 10)
+        let impulse = CGPoint(x: -power * sin(aimAssist.zRotation), y: power * cos(aimAssist.zRotation))
+        let putt = SavedPutt(impulse: impulse, isChallenge: previewingShot && !store.hasUnlimited)
+        round.putt = putt
+        gameStats.hitShot(power: power, paid: store.hasUnlimited)
+        updateScoreLabel()
+        if putt.isChallenge {
+            aimAssist.removeAllActions()
+            aimAssist.run(.fadeAlpha(to: 0.45, duration: 0.08))
+            logChallenge("playForItShot", hole: gameStats.holeNumber)
+            confirmChallenge(putt)
+        } else {
+            save()
+            launch(putt)
         }
-        
-        resetPlayerPathNodes()
-        
+    }
+
+    func launch(_ putt: SavedPutt) {
+        guard isPlayerReadyForHit, round.putt?.id == putt.id,
+              let physicsBody = player.physicsBody else { return }
+        if putt.isChallenge {
+            aimAssist.removeAllActions()
+            aimAssist.run(.fadeOut(withDuration: 0.06))
+        }
+        isPlayerReadyForHit = false
+        impactPlanet = nil
+        trail.start(at: player.position)
+
         if let planet = contactPlanet {
             let initalStrength = Design.planetFieldStrength / 100
             planet.gravityField.strength = initalStrength
-            
+
             let duration: TimeInterval = 1.5
             let action: SKAction = .customAction(withDuration: duration, actionBlock: { _, time in
                 let progress = Float(time) / Float(duration)
@@ -556,15 +554,10 @@ class GameScene: SKScene, Codable {
             planet.run(action)
             contactPlanet = nil
         }
-        
-        let magnitude = pullBackLocation.distance(to: aimAssist.position)
-        let mag: CGFloat = max(min(magnitude, 200) / 4, 10)
-        
-        let x = mag * -sin(aimAssist.zRotation)
-        let y = mag * cos(aimAssist.zRotation)
-        
-        player.run(.applyImpulse(CGVector(dx: x, dy: y), duration: 0.5))
-        
+
+        cameraNode.removeAction(forKey: "playerZoom")
+        player.run(.applyImpulse(putt.impulse.vectorized(), duration: 0.5))
+
         let action: SKAction = .sequence([
             .wait(forDuration: 0.2),
             .run {
@@ -572,259 +565,292 @@ class GameScene: SKScene, Codable {
             }
         ])
         player.run(action)
-        
-        gameStats.hitShot(power: mag)
-        updateScoreLabel()
-        
-        isPlayerReadyForHit = false
     }
-    
+
     // MARK: - Player -
-    
-    func resetPlayerPosition(to position: CGPoint? = nil) {
-        guard let physicsBody = player.physicsBody, let level = levels.first else {
-            fatalError()
-        }
-        
+
+    private func stopBall() {
+        player.removeAllActions()
+        player.physicsBody?.fieldBitMask = SpriteCategory.none
+        player.physicsBody?.velocity = .zero
+        player.physicsBody?.isDynamic = false
         contactPlanet = nil
-        
-        physicsBody.fieldBitMask = SpriteCategory.none
-        physicsBody.velocity = CGVector(dx: 0, dy: 0)
-        physicsBody.isDynamic = false
-        
+        isPlayerReadyForHit = true
+        playerNeedsPhysicsBodyDynamics = false
+        playerVelocityModifier = 1
+        removeAction(forKey: "resetAction")
+        isOffscreenResetQueued = false
+        impactPlanet = nil
+        player.alpha = 1
+        activeLevelGoalNode?.borderNode.setScale(1)
+    }
+
+    private func restingZoom(at point: CGPoint) -> CGFloat {
+        guard let level = levels.first else { return 1 }
+        let offset = point - level.position
+        // An adjacent planet can be in play outside the unzoomed viewport.
+        let margin: CGFloat = 44
+        return min(Design.maximumZoom, max(1, 2 * (abs(offset.x) + margin) / size.width,
+                                           2 * (abs(offset.y) + margin) / size.height))
+    }
+
+    private func returnToCourse(over duration: TimeInterval, scale: CGFloat = 1) {
+        // Interpolate projected size on screen. World scale is its reciprocal.
+        let start = 1 / cameraNode.xScale
+        let zoom = SKAction.customAction(withDuration: duration) { node, elapsed in
+            let t = min(1, elapsed / CGFloat(duration))
+            node.setScale(1 / start.lerp(value: 1 / scale, alpha: t * t * (3 - 2 * t)))
+        }
+        cameraNode.run(.sequence([zoom, .scale(to: scale, duration: 0)]), withKey: "playerZoom")
+    }
+
+    func resetPlayerPosition(to position: CGPoint? = nil) {
+        guard let level = levels.first else { return }
+        stopBall()
+        for planets in planetNodesWorldSpace {
+            for planet in planets.keys { planet.settleGlow() }
+        }
         if let position = position {
             player.position = position
+            contactPlanet = touchingPlanet()
         } else {
             let startRectWorldSpace = level.startRectLocalSpace.offset(by: level.position)
             player.position = startRectWorldSpace.center
         }
-        
-        playerNeedsPhysicsBodyDynamics = true
-        playerVelocityModifier = 1.0
-        
-        resetPlayerPathNodes()
-        isPlayerReadyForHit = true
-    }
-    
-    func resetPlayerPathNodes() {
-        for (index, node) in playerPathNodes.enumerated() {
-            let action = SKAction.sequence([
-                .wait(forDuration: 0.02 * TimeInterval(index)),
-                .fadeOut(withDuration: 0.5),
-                .removeFromParent()
-            ])
-            node.run(action)
-        }
-        
-        playerPathNodes = []
-        playerPathLastPosition = nil
-    }
-    
-    func updateCamera() {
-        guard !isPerformingOffscreenReset, let level = levels.first else { return }
-        // Camera scale
-        
-        let safeWidthPadding: CGFloat = levelSize.width / 10
-        let levelMinXWorldSpace = level.position.x - levelSize.width / 2 + safeWidthPadding
-        let levelMaxXWorldSpace = level.position.x + levelSize.width / 2 - safeWidthPadding
-        
-        let safeHeightPadding: CGFloat = levelSize.height / 10
-        let levelMinYWorldSpace = level.position.y - levelSize.height / 2 + safeHeightPadding
-        let levelMaxYWorldSpace = level.position.y + levelSize.height / 2 - safeHeightPadding
-        
-        var scale: CGFloat = 1.0
-        if player.position.x > levelMaxXWorldSpace {
-            scale = max(scale, 1.0 + (player.position.x - levelMaxXWorldSpace) / (levelSize.width / 2))
-        } else if player.position.x < levelMinXWorldSpace {
-            scale = max(scale, 1.0 + (levelMinXWorldSpace - player.position.x) / (levelSize.width / 2))
-        }
-        
-        if player.position.y > levelMaxYWorldSpace {
-            scale = max(scale, 1.0 + (player.position.y - levelMaxYWorldSpace) / (levelSize.height / 2))
-        } else if player.position.y < levelMinYWorldSpace {
-            scale = max(scale, 1.0 + (levelMinYWorldSpace - player.position.y) / (levelSize.height / 2))
-        }
-        
-        let maxScale: CGFloat = 1.6
-        cameraNode.run(.scale(to: min(scale, maxScale), duration: 0.25))
 
-        if scale > maxScale && !isOffscreenResetQueued {
+        // A miss has already started its return. Continue that curve across the reset.
+        let scale = position.map(restingZoom(at:)) ?? 1
+        if cameraNode.xScale != scale && cameraNode.action(forKey: "playerZoom") == nil {
+            if previousFrame == nil { cameraNode.setScale(scale) }
+            else { returnToCourse(over: 0.36, scale: scale) }
+        }
+        player.updateRim(clearance: contactPlanet == nil ? .infinity : 0)
+        playerNeedsPhysicsBodyDynamics = true
+        trail.finish()
+    }
+
+    private func touchingPlanet() -> Planet? {
+        guard Debugging.isPlanetInteractionOn else { return nil }
+        for planets in planetNodesWorldSpace {
+            for (planet, rect) in planets {
+                if rect.center.distance(to: player.position) < rect.radius + Design.playerRadius + 1 {
+                    return planet
+                }
+            }
+        }
+        return nil
+    }
+
+    func updateCamera() {
+        guard let level = levels.first else { return }
+        let offset = player.position - level.position
+        let scale = max(1, 0.2 + 2 * abs(offset.x) / levelSize.width,
+                        0.2 + 2 * abs(offset.y) / levelSize.height)
+        let limit = Design.maximumZoom
+        if scale > limit && !isOffscreenResetQueued {
             isOffscreenResetQueued = true
-            let wait: TimeInterval = 1
-            let resetAction: SKAction = .sequence([
-                .wait(forDuration: wait),
-                .run {
+            run(.sequence([
+                .wait(forDuration: 0.65),
+                .run { [weak self] in self?.returnToCourse(over: 0.60) },
+                .wait(forDuration: 0.35),
+                .run { [weak self] in
+                    guard let self = self else { return }
                     self.gameStats.hitFore()
-                    self.resetPlayerPosition(to: nil)
-                    self.isOffscreenResetQueued = false
+                    self.restingPosition = nil
+                    self.resetPlayerPosition()
+                    self.player.alpha = 0
+                    self.player.run(.fadeIn(withDuration: 0.16), withKey: "return")
+                    self.finishMiss()
                 }
-            ])
-            run(resetAction, withKey: "resetAction")
-            
-            let cameraAction: SKAction = .sequence([
-                .wait(forDuration: wait * 0.5),
-                .run {
-                    self.isPerformingOffscreenReset = true
-                },
-                .wait(forDuration: wait * 0.5),
-                .scale(to: 1, duration: 0.5),
-                .run {
-                    self.isPerformingOffscreenReset = false
-                }
-            ])
-            cameraAction.timingMode = .easeInEaseOut
-            cameraNode.run(cameraAction)
-        } else if scale <= maxScale && isOffscreenResetQueued {
+            ]), withKey: "resetAction")
+        } else if scale <= limit && isOffscreenResetQueued {
             isOffscreenResetQueued = false
             removeAction(forKey: "resetAction")
-            cameraNode.removeAllActions()
+            cameraNode.removeAction(forKey: "playerZoom")
         }
-        
+
+        guard cameraNode.action(forKey: "playerZoom") == nil else { return }
+        let target = 1 / min(scale, limit)
+        let current = 1 / cameraNode.xScale
+        if current != target {
+            let amount = CGFloat(1 - exp(-frameInterval / 0.10))
+            let zoom = abs(target - current) < 0.0001 ? target : current.lerp(value: target, alpha: amount)
+            cameraNode.setScale(1 / zoom)
+        }
     }
-    
+
+    private func updatePlanetLighting() -> CGFloat {
+        var clearance = CGFloat.infinity
+        for planets in planetNodesWorldSpace {
+            for (planet, rect) in planets {
+                let delta = player.position - rect.center
+                planet.illuminate(offset: delta)
+                clearance = min(clearance, hypot(delta.x, delta.y) - rect.radius)
+            }
+        }
+        player.updateRim(clearance: clearance)
+        return clearance
+    }
+
     // MARK: - SKScene Overrides -
-    
+
     override func didFinishUpdate() {
         guard let physicsBody = player.physicsBody else {
             fatalError()
         }
-        
+
+        var clearance = CGFloat.infinity
         if !isPlayerReadyForHit {
             updateCamera()
+            clearance = updatePlanetLighting()
         }
-        
+        updateDepthNodes()
+
         guard physicsBody.fieldBitMask == SpriteCategory.player else {
             return
         }
-        
+
         let playerVelocity = physicsBody.velocity
         let playerVelocityMagnitude = playerVelocity.magnitude()
-        
-        // Player path viz
+
+        let level = levels[0]
+
         if playerVelocityMagnitude > 0.01 {
-            var newPoint: CGPoint?
-            
-            let startRectWorldSpace = levels[0].startRectLocalSpace.offset(by: levels[0].position)
-            let minStartDistance = startRectWorldSpace.radius * Design.goalAsStartScale + Design.playerPathSpacing
-            if let lastPoint = playerPathLastPosition {
-                let diffX = player.position.x - lastPoint.x
-                let diffY = player.position.y - lastPoint.y
-                let diffMag = sqrt(pow(diffX, 2) + pow(diffY, 2))
-                
-                let spacing = Design.playerPathSpacing
-                
-                let projectedPoint = CGPoint(x: diffX / diffMag * spacing + lastPoint.x,
-                                             y: diffY / diffMag * spacing + lastPoint.y)
-                if player.position.distance(to: lastPoint) > spacing {
-                    newPoint = projectedPoint
-                }
-            } else if player.position.distance(to: startRectWorldSpace.center) > minStartDistance {
-                newPoint = player.position
-            }
-            
-            if let newPoint = newPoint {
-                playerPathLastPosition = newPoint
-                
-                let playerPathNode = SKSpriteNode(texture: playerPathTexture)
-                playerPathNode.position = newPoint
-                playerPathNode.zPosition = ZPosition.playerPath.rawValue
-                playerPathNode.alpha = 0.5
-                addChild(playerPathNode)
-                
-                playerPathNodes.append(playerPathNode)
-            }
+            let tee = level.startRectLocalSpace.center + level.position
+            trail.follow(player.position, tee: tee, cup: activeLevelGoalNodeWorldSpace?.center,
+                         surfaceClearance: clearance)
         }
-        
-        // Modify player velocity
-        if playerVelocityModifier != 1.0 {
-            physicsBody.velocity = CGVector(dx: playerVelocity.dx * playerVelocityModifier,
-                                            dy: playerVelocity.dy * playerVelocityModifier)
+
+        // The original drag constants describe one 60 Hz tick. Applying
+        // them once per display frame made the cup take longer at 120 Hz.
+        if playerVelocityModifier != 1 {
+            let drag = pow(playerVelocityModifier, CGFloat(frameInterval * 60))
+            physicsBody.velocity = CGVector(dx: playerVelocity.dx * drag, dy: playerVelocity.dy * drag)
         }
-        
-        if contactPlanet == nil && Debugging.isPlanetInteractionOn {
-            for levelPlanetNodesWorldSpace in planetNodesWorldSpace {
-                for item in levelPlanetNodesWorldSpace {
-                    let rect = item.value
-                    let distance = rect.center.distance(to: player.position) - Design.playerRadius
-                    if distance - rect.radius < 1 {
-                        contactPlanet = item.key
-                        break
-                    }
-                }
-            }
-        }
-        
+
+        // Keep the existing bounce. Before saving a landing, check the actual
+        // surface again in case contact ended between physics callbacks.
+        let slowEnoughToRest = playerVelocityMagnitude < 4
+        if contactPlanet == nil || slowEnoughToRest { contactPlanet = touchingPlanet() }
+
         var newPlayerVelocityModifier: CGFloat = 1
         if let planet = contactPlanet {
             newPlayerVelocityModifier = 0.9
-            if playerVelocityMagnitude < 4 {
+            // Beyond the zoom limit the ball can still rebound into play.
+            // Don't let a slow bounce cancel the reset and save an offscreen lie.
+            if slowEnoughToRest && !isOffscreenResetQueued {
                 resetPlayerPosition(to: player.position)
-                restingOnPlanet = planet
+                contactPlanet = planet
+                restingPosition = player.position
+                finishMiss()
                 return
             }
         }
-        
+
         guard let goalNode = activeLevelGoalNode,
             let goalRect = activeLevelGoalNodeWorldSpace else {
                 return
         }
-        
+
         let dist = goalRect.center.distance(to: player.position) - Design.playerRadius
-        
+
+        // A tiny intake anticipates the outward pulse when the putt drops.
+        let capture = min(1, max(0, (goalRect.radius - dist) / goalRect.radius))
+        goalNode.borderNode.setScale(1 - 0.065 * capture)
         if dist < goalRect.radius * 2 {
-            goalNode.label.alpha = (dist - 10) / (goalRect.radius * 2)
+            goalNode.label.alpha = max(0, (dist - 10) / (goalRect.radius * 2 - 10))
         } else {
             goalNode.label.alpha = 1
         }
-        
+
         if dist < goalRect.radius * 1.5 {
             goalNode.gravityField.isExclusive = true
             goalNode.gravityField.strength = 4.25
-            
-            if playerVelocityMagnitude < 1 && dist < 2 {
-                hapticsUtility.playCompletedHole()
-                moveToNextLevel()
+
+            // Once the center is inside one ball radius and moving less than
+            // one unit per 60 Hz tick, ease the last few pixels to dead center.
+            // Tiny gravity oscillations otherwise delay scoring at higher rates.
+            if dist < 0 && playerVelocityMagnitude < 60 {
+                physicsBody.fieldBitMask = SpriteCategory.none
+                physicsBody.velocity = .zero
+                physicsBody.isDynamic = false
+                let settle = SKAction.move(to: goalRect.center, duration: 0.08)
+                settle.timingMode = .easeOut
+                player.run(.sequence([settle, .run { [weak self] in
+                    self?.hapticsUtility.playCompletedHole()
+                    self?.moveToNextLevel()
+                }]))
+                return
             } else if dist < goalRect.radius / 5 {
                 newPlayerVelocityModifier = 0.48
                 goalNode.gravityField.strength = 0.25
             } else {
                 newPlayerVelocityModifier = 0.69
             }
-            
+
         } else {
             goalNode.gravityField.isExclusive = false
             goalNode.gravityField.strength = Design.goalFieldStrength
         }
-        
+
         playerVelocityModifier = newPlayerVelocityModifier
     }
-    
+
     override func didSimulatePhysics() {
         if playerNeedsPhysicsBodyDynamics {
             playerNeedsPhysicsBodyDynamics = false
             player.physicsBody?.isDynamic = true
         }
     }
-    
-    override func didMove(to view: SKView) {
-        setupScene()
-        authenticate()
+
+    override func update(_ currentTime: TimeInterval) {
+        if let previous = previousFrame {
+            let dt = currentTime - previous
+            // A suspension is not a long physics step.
+            frameInterval = dt > 0 && dt < 0.1 ? dt : 1.0 / 60
+        }
+        previousFrame = currentTime
+        // Only the slow rotation of the cup remains when the course is at rest.
+        // Leave enough time for the shot trail and the camera to settle first.
+        if isTransitioning || isTargetingInput || checkingShot || !isPlayerReadyForHit {
+            restingSince = nil
+        } else if let start = restingSince {
+            if prepareOfferAtRest && currentTime - start > 0.15 {
+                prepareOfferAtRest = false
+                unlockLevelsNode.prepareArtwork()
+            }
+            if currentTime - start > 0.8, let view = view, view.preferredFramesPerSecond > 30 {
+                view.preferredFramesPerSecond = 30
+            }
+        } else {
+            restingSince = currentTime
+        }
+        guard currentTime - lastTick >= 1 else { return }
+        lastTick = currentTime
+        if !isTransitioning && !checkingShot && !needsUnlock && gameStats.holeStrokes > 0 {
+            gameStats.holeDuration += 1
+        }
     }
-    
-    // MARK: - Other -
-    
+
+    override func didMove(to view: SKView) {
+        store.startObserving()
+        setupScene()
+        if !gameStats.holeStats.isEmpty { authenticate() }
+    }
+
+    // MARK: - Game Center
+
     func authenticate() {
-        guard gameStats.holeNumber > 1 else { return }
         #if !targetEnvironment(simulator)
-        guard let presentingController = presentingController else { fatalError() }
-        leaderboardUtility.authenticate(authController: { controller in
-            presentingController.present(controller, animated: true, completion: nil)
+        guard let presenter = presentingController else { return }
+        leaderboardUtility.authenticate(authController: { [weak presenter] controller in
+            presenter?.present(controller, animated: true, completion: nil)
         }, completion: { [weak self] isAuthenticated in
             self?.leaderboardButton.isEnabled = isAuthenticated
         })
         #endif
     }
-    
+
     func showLeaderboard() {
         guard leaderboardUtility.isAuthenticated else {
             authenticate()
@@ -833,19 +859,8 @@ class GameScene: SKScene, Codable {
         let controller = leaderboardUtility.leaderboardController()
         presentingController?.present(controller, animated: true, completion: nil)
     }
-    
-    func attemptUnlockPurchase() {
-        store.purchaseUnlockLevels()
-    }
-    
-    func attemptRestore() {
-        store.restore()
-    }
-    
-    // MARK: - Debug -
-    
+
     func debugMove(x: CGFloat, y: CGFloat) {
         cameraNode.run(.moveBy(x: x, y: y, duration: 0.1))
     }
-    
 }

@@ -11,7 +11,7 @@ import SpriteKit
 
 class GameViewController: NSViewController {
     
-    let scene = SaveUtility.loadScene()
+    private(set) var scene = SaveUtility.loadScene()
     let skView: SKView = {
         let view = SKView()
         view.ignoresSiblingOrder = true
@@ -31,12 +31,19 @@ class GameViewController: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         scene.presentingController = self
+        scene.replaceScene = { [weak self] next in
+            guard let self = self else { return }
+            self.scene = next
+            next.updateViewport(viewSize: self.view.bounds.size, safeArea: self.view.bounds)
+            self.skView.presentScene(next)
+        }
         
         if NSClassFromString("XCTestCase") != nil {
             return
         }
         
         skView.frame = view.bounds
+        scene.updateViewport(viewSize: view.bounds.size, safeArea: view.bounds)
         view.addSubview(skView)
         skView.presentScene(scene)
         
@@ -61,5 +68,6 @@ class GameViewController: NSViewController {
     override func viewDidLayout() {
         super.viewDidLayout()
         skView.frame = view.bounds
+        scene.updateViewport(viewSize: view.bounds.size, safeArea: view.bounds)
     }
 }

@@ -12,19 +12,11 @@ class Planet: SKNode, Codable {
 
     // MARK: - Properties -
 
-    static let texture = CircleRenderer.standard
-    static let gravityFieldShaderSource: String = {
-        guard let path = Bundle.main.path(forResource: "PlanetShader", ofType: "fsh") else {
-            fatalError()
-        }
-        guard let source = try? String(contentsOfFile: path) else {
-            fatalError()
-        }
-        return source
-    }()
-
     let radius: CGFloat
     let color: SKColor
+    private let halo: SKSpriteNode
+    private static let restingGlow: CGFloat = 0.8
+    private let fieldRadius: CGFloat
 
     let gravityField: SKFieldNode = {
         let field = SKFieldNode.radialGravityField()
@@ -33,42 +25,23 @@ class Planet: SKNode, Codable {
         return field
     }()
 
-    // MARK: - Initalization -
-
-    init(radius: CGFloat, color: SKColor, shader: SKShader) {
+    init(radius: CGFloat, color: SKColor) {
         self.radius = radius
         self.color = color
-
+        fieldRadius = radius * 3
+        gravityField.region = SKRegion(radius: Float(fieldRadius))
+        halo = SKSpriteNode(texture: PlanetArtwork.field, color: color,
+                            size: CGSize(width: 2 * fieldRadius, height: 2 * fieldRadius))
+        halo.alpha = Self.restingGlow
+        halo.colorBlendFactor = 1
+        halo.blendMode = .add
+        // Keep every glow behind every surface, regardless of sibling sorting.
+        halo.zPosition = -500
+        let surface = SKSpriteNode(texture: PlanetArtwork.surface(color),
+                                   size: CGSize(width: 2 * radius, height: 2 * radius))
         super.init()
-
-        let borderWidth = max(6, 0.09 * radius)
-        let borderSprite = SKSpriteNode(texture: Planet.texture,
-                                        color: .white,
-                                        size: CGSize(width: radius * 2, height: radius * 2))
-        borderSprite.colorBlendFactor = 1
-        
-        let bodyRadius = radius - borderWidth
-        let bodySprite = SKSpriteNode(texture: Planet.texture,
-                                      size: CGSize(width: bodyRadius * 2, height: bodyRadius * 2))
-        bodySprite.colorBlendFactor = 1
-        if Design.colors {
-            bodySprite.color = color
-        } else {
-            bodySprite.color = SKColor(white: 0.2, alpha: 1)
-        }
-        
-        let gravityFieldRegionRadius = radius * 3
-        gravityField.region = SKRegion(radius: Float(gravityFieldRegionRadius))
-        let gravityFieldShaderNodeSize = CGSize(width: gravityFieldRegionRadius * 2,
-                                                height: gravityFieldRegionRadius * 2)
-        let gravityFieldShaderNode = SKSpriteNode(texture: nil,
-                                                   color: .clear,
-                                                   size: gravityFieldShaderNodeSize)
-        gravityFieldShaderNode.shader = shader
-        
-        addChild(gravityFieldShaderNode)
-        addChild(borderSprite)
-        addChild(bodySprite)
+        addChild(halo)
+        addChild(surface)
 
         let physicsBody = SKPhysicsBody(circleOfRadius: radius)
         physicsBody.isDynamic = false
@@ -90,24 +63,37 @@ class Planet: SKNode, Codable {
         fatalError("init(coder:) has not been implemented")
     }
 
-    // MARK: - Helpers -
+    // Every planet stays bright. Its field brightens a little as the ball approaches.
+    func illuminate(offset delta: CGPoint) {
+        let d2 = delta.x * delta.x + delta.y * delta.y
+        let proximity = max(0, 1 - d2 / (fieldRadius * fieldRadius))
+        let alpha = Self.restingGlow + (1 - Self.restingGlow) * proximity
+        if abs(halo.alpha - alpha) > 0.001 {
+            halo.removeAction(forKey: "settle")
+            halo.alpha = alpha
+        }
+    }
 
-   static func gravityFieldShader(color: SKColor) -> SKShader {
-        let ic = color.withAlphaComponent(0.75).rgba()
-        let iv = vector_float4([Float(ic.red), Float(ic.green), Float(ic.blue), Float(ic.alpha)])
+    func settleGlow() {
+        guard halo.alpha > Self.restingGlow + 0.001 else { return }
+        let settle = SKAction.fadeAlpha(to: Self.restingGlow, duration: 0.32)
+        settle.timingMode = .easeOut
+        halo.run(settle, withKey: "settle")
+    }
 
-        let fc = color.withAlphaComponent(0.0).rgba()
-        let fv = vector_float4([Float(fc.red), Float(fc.green), Float(fc.blue), Float(fc.alpha)])
-
-        let uniforms: [SKUniform] = [
-            SKUniform(name: "u_start_color", vectorFloat4: iv),
-            SKUniform(name: "u_end_color", vectorFloat4: fv),
-            SKUniform(name: "u_duration", float: Float.random(in: 2...7)),
-            SKUniform(name: "u_delay", float: Float.random(in: 0...30)),
-            SKUniform(name: "u_min_alpha", float: Float.random(in: 0.5...0.8))
-        ]
-
-        return SKShader(source: Planet.gravityFieldShaderSource, uniforms: uniforms)
+    func showImpact(at point: CGPoint, strength: CGFloat) {
+        // Start outside the ball so the first frame reads even at the widest zoom.
+        let side: CGFloat = 60 + 18 * strength
+        let ring = SKSpriteNode(texture: PlanetArtwork.ripple, size: CGSize(width: side, height: side))
+        ring.position = point
+        ring.zPosition = 1
+        ring.alpha = 0.78 + 0.16 * strength
+        ring.setScale(34 / side)
+        addChild(ring)
+        let expand = SKAction.scale(to: 1, duration: 0.36)
+        expand.timingMode = .easeOut
+        let fade = SKAction.sequence([.wait(forDuration: 0.06), .fadeOut(withDuration: 0.30)])
+        ring.run(.sequence([.group([expand, fade]), .removeFromParent()]))
     }
 
     // MARK: - Codable -
@@ -127,8 +113,7 @@ class Planet: SKNode, Codable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let radius = try values.decode(CGFloat.self, forKey: .radius)
         let color = try values.decode(SKCodableColor.self, forKey: .color)
-        let shader = Planet.gravityFieldShader(color: color.color)
-        self.init(radius: radius, color: color.color, shader: shader)
+        self.init(radius: radius, color: color.color)
     }
 
 }

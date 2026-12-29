@@ -1,0 +1,31 @@
+{
+  "identifier" : "6612BEF5",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "120000001",
+      "localizations" : [
+        {
+          "description" : "Keep playing beyond hole 18 with one purchase.",
+          "displayName" : "Unlimited",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.andrewfinke.space.golf.unlock.levels",
+      "referenceName" : "Unlimited",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

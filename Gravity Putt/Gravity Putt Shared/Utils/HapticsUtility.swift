@@ -23,11 +23,7 @@ class HapticsUtility {
 
     // MARK: - Properties -
 
-    private var supportsHaptics: Bool {
-        let hapticCapability = CHHapticEngine.capabilitiesForHardware()
-        return hapticCapability.supportsHaptics
-    }
-
+    private let supportsHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     private var engine: CHHapticEngine?
     private var engineActive = false
     private var lastPlaybackDate: Date?
@@ -37,35 +33,30 @@ class HapticsUtility {
 
     init() {
         guard supportsHaptics else { return }
-        do {
-            engine = try CHHapticEngine()
-        } catch let error {
-            fatalError(error.localizedDescription)
+        guard let engine = try? CHHapticEngine() else { return }
+        self.engine = engine
+        engine.stoppedHandler = { [weak self] _ in
+            DispatchQueue.main.async { self?.engineActive = false }
         }
-
-        engine?.stoppedHandler = { reason in
-            print(reason)
-            self.engineActive = false
+        engine.resetHandler = { [weak self] in
+            DispatchQueue.main.async {
+                self?.engineActive = false
+                self?.startEngine()
+            }
         }
-        engine?.resetHandler = {
-            self.startEngine()
-        }
-
         launchSubscriber = NotificationCenter.default
             .publisher(for: UIApplication.didBecomeActiveNotification)
-            .sink(receiveValue: { _ in
-            self.startEngine()
-        })
-        self.startEngine()
+            .sink { [weak self] _ in self?.startEngine() }
+        startEngine()
     }
 
     private func startEngine() {
-        guard !engineActive else { return }
+        guard !engineActive, let engine = engine else { return }
         do {
-            try engine?.start()
-            self.engineActive = true
+            try engine.start()
+            engineActive = true
         } catch {
-            print(error.localizedDescription)
+            engineActive = false
         }
     }
 
@@ -111,7 +102,8 @@ class HapticsUtility {
             let player = try engine.makePlayer(with: pattern)
             try player.start(atTime: CHHapticTimeImmediate)
         } catch {
-            fatalError(error.localizedDescription)
+            // Interrupted feedback should never interrupt ball physics.
+            engineActive = false
         }
     }
 

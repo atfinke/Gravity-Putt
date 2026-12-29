@@ -32,6 +32,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AA9C04000000000000000006"
+               BuildableName = "Gravity Putt iOS Tests.xctest"
+               BlueprintName = "Gravity Putt iOS Tests"
+               ReferencedContainer = "container:Gravity Putt.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "14C4ADB92446545900816A11"
                BuildableName = "GravityPuttScreenshots-iOS.xctest"
                BlueprintName = "GravityPuttScreenshots-iOS"

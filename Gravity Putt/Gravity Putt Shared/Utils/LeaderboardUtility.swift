@@ -24,7 +24,7 @@ class LeaderboardUtility: NSObject, GKGameCenterControllerDelegate {
 
     // MARK: - Properties -
 
-    private let localPlayer = GKLocalPlayer.local
+    private lazy var localPlayer = GKLocalPlayer.local
 
     var isAuthenticated: Bool { localPlayer.isAuthenticated }
 

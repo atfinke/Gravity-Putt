@@ -7,8 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA9C03000000000000000001 /* GravityPutt.storekit in Resources */ = {isa = PBXBuildFile; fileRef = AA9C03000000000000000000 /* GravityPutt.storekit */; };
 		1400F97F241BF47D003BFED8 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F97E241BF47D003BFED8 /* AppDelegate.swift */; };
 		1400F981241BF47D003BFED8 /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F980241BF47D003BFED8 /* GameViewController.swift */; };
+		AA9C05000000000000000001 /* StoreScreenshotScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA9C05000000000000000000 /* StoreScreenshotScene.swift */; };
 		1400F987241BF47D003BFED8 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1400F985241BF47D003BFED8 /* LaunchScreen.storyboard */; };
 		1400F990241BF47D003BFED8 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F98F241BF47D003BFED8 /* AppDelegate.swift */; };
 		1400F992241BF47D003BFED8 /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F991241BF47D003BFED8 /* GameViewController.swift */; };
@@ -16,10 +18,10 @@
 		1400F9A1241BF47D003BFED8 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F9A0241BF47D003BFED8 /* AppDelegate.swift */; };
 		1400F9A3241BF47D003BFED8 /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1400F9A2241BF47D003BFED8 /* GameViewController.swift */; };
 		1400F9A6241BF47D003BFED8 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1400F9A4241BF47D003BFED8 /* Main.storyboard */; };
-		140DD75E244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */; };
-		140DD75F244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */; };
-		140DD760244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */; };
-		140DD761244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */; };
+		140DD75E244699C50045531A /* PlanetArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetArtwork.swift */; };
+		140DD75F244699C50045531A /* PlanetArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetArtwork.swift */; };
+		140DD760244699C50045531A /* PlanetArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetArtwork.swift */; };
+		140DD761244699C50045531A /* PlanetArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DD75D244699C50045531A /* PlanetArtwork.swift */; };
 		1419B426243DAC5B00A74A63 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1419B425243DAC5B00A74A63 /* GameTests.swift */; };
 		1461FA5424442B3400ACE95D /* NSExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1461FA5324442B3400ACE95D /* NSExtensions.swift */; };
 		1461FA5524442B3400ACE95D /* NSExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1461FA5324442B3400ACE95D /* NSExtensions.swift */; };
@@ -55,12 +57,7 @@
 		14C4ADDA2446593900816A11 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12551244421B300D34DF5 /* Design.swift */; };
 		14C4ADDB2446593900816A11 /* SpriteCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254E244421B300D34DF5 /* SpriteCategory.swift */; };
 		14C4ADDC2446593900816A11 /* ZPosition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254F244421B300D34DF5 /* ZPosition.swift */; };
-		14C4ADE924465AA800816A11 /* fastlane_scene_data in Resources */ = {isa = PBXBuildFile; fileRef = 14C4ADC4244658E000816A11 /* fastlane_scene_data */; };
 		14C4ADED24465B6C00816A11 /* SnapshotHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14C4ADEC24465B6C00816A11 /* SnapshotHelper.swift */; };
-		14E1255B244421B300D34DF5 /* PlanetShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = 14E12539244421B300D34DF5 /* PlanetShader.fsh */; };
-		14E1255C244421B300D34DF5 /* PlanetShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = 14E12539244421B300D34DF5 /* PlanetShader.fsh */; };
-		14E1255D244421B300D34DF5 /* PlanetShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = 14E12539244421B300D34DF5 /* PlanetShader.fsh */; };
-		14E1255E244421B300D34DF5 /* PlanetShader.fsh in Resources */ = {isa = PBXBuildFile; fileRef = 14E12539244421B300D34DF5 /* PlanetShader.fsh */; };
 		14E1255F244421B300D34DF5 /* LevelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1253A244421B300D34DF5 /* LevelNode.swift */; };
 		14E12560244421B300D34DF5 /* LevelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1253A244421B300D34DF5 /* LevelNode.swift */; };
 		14E12561244421B300D34DF5 /* LevelNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1253A244421B300D34DF5 /* LevelNode.swift */; };
@@ -94,9 +91,17 @@
 		14E1257D244421B300D34DF5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 14E12541244421B300D34DF5 /* Assets.xcassets */; };
 		14E1257E244421B300D34DF5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 14E12541244421B300D34DF5 /* Assets.xcassets */; };
 		14E1257F244421B300D34DF5 /* SaveUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12543244421B300D34DF5 /* SaveUtility.swift */; };
+		D466A321B44466F0936A9D31 /* CourseArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D30 /* CourseArchive.swift */; };
+		D466A321B44466F0936A9D21 /* CloudSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D20 /* CloudSave.swift */; };
 		14E12580244421B300D34DF5 /* SaveUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12543244421B300D34DF5 /* SaveUtility.swift */; };
+		D466A321B44466F0936A9D32 /* CourseArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D30 /* CourseArchive.swift */; };
+		D466A321B44466F0936A9D22 /* CloudSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D20 /* CloudSave.swift */; };
 		14E12581244421B300D34DF5 /* SaveUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12543244421B300D34DF5 /* SaveUtility.swift */; };
+		D466A321B44466F0936A9D33 /* CourseArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D30 /* CourseArchive.swift */; };
+		D466A321B44466F0936A9D23 /* CloudSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D20 /* CloudSave.swift */; };
 		14E12582244421B300D34DF5 /* SaveUtility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12543244421B300D34DF5 /* SaveUtility.swift */; };
+		D466A321B44466F0936A9D34 /* CourseArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D30 /* CourseArchive.swift */; };
+		D466A321B44466F0936A9D24 /* CloudSave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D20 /* CloudSave.swift */; };
 		14E12583244421B300D34DF5 /* HoleStat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12544244421B300D34DF5 /* HoleStat.swift */; };
 		14E12584244421B300D34DF5 /* HoleStat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12544244421B300D34DF5 /* HoleStat.swift */; };
 		14E12585244421B300D34DF5 /* HoleStat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12544244421B300D34DF5 /* HoleStat.swift */; };
@@ -118,9 +123,13 @@
 		14E12595244421B300D34DF5 /* GameScene+Input.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12549244421B300D34DF5 /* GameScene+Input.swift */; };
 		14E12596244421B300D34DF5 /* GameScene+Input.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12549244421B300D34DF5 /* GameScene+Input.swift */; };
 		14E12597244421B300D34DF5 /* GameScene+Depth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254A244421B300D34DF5 /* GameScene+Depth.swift */; };
+		D466A321B44466F0936A9D11 /* GameScene+PlayForIt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */; };
 		14E12598244421B300D34DF5 /* GameScene+Depth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254A244421B300D34DF5 /* GameScene+Depth.swift */; };
+		D466A321B44466F0936A9D12 /* GameScene+PlayForIt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */; };
 		14E12599244421B300D34DF5 /* GameScene+Depth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254A244421B300D34DF5 /* GameScene+Depth.swift */; };
+		D466A321B44466F0936A9D13 /* GameScene+PlayForIt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */; };
 		14E1259A244421B300D34DF5 /* GameScene+Depth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254A244421B300D34DF5 /* GameScene+Depth.swift */; };
+		D466A321B44466F0936A9D14 /* GameScene+PlayForIt.swift in Sources */ = {isa = PBXBuildFile; fileRef = D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */; };
 		14E1259B244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254B244421B300D34DF5 /* GameScene+ContactDelegate.swift */; };
 		14E1259C244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254B244421B300D34DF5 /* GameScene+ContactDelegate.swift */; };
 		14E1259D244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1254B244421B300D34DF5 /* GameScene+ContactDelegate.swift */; };
@@ -162,13 +171,17 @@
 		14E125C1244421B300D34DF5 /* SKExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12556244421B300D34DF5 /* SKExtensions.swift */; };
 		14E125C2244421B300D34DF5 /* SKExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12556244421B300D34DF5 /* SKExtensions.swift */; };
 		14E125C3244421B300D34DF5 /* StarTextureCreator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12558244421B300D34DF5 /* StarTextureCreator.swift */; };
+		A90D7B04EA624CC6919C8F91 /* CourseSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D7B04EA624CC6919C8F90 /* CourseSky.swift */; };
 		14E125C4244421B300D34DF5 /* StarTextureCreator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12558244421B300D34DF5 /* StarTextureCreator.swift */; };
+		A90D7B04EA624CC6919C8F92 /* CourseSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D7B04EA624CC6919C8F90 /* CourseSky.swift */; };
 		14E125C5244421B300D34DF5 /* StarTextureCreator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12558244421B300D34DF5 /* StarTextureCreator.swift */; };
+		A90D7B04EA624CC6919C8F93 /* CourseSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D7B04EA624CC6919C8F90 /* CourseSky.swift */; };
 		14E125C6244421B300D34DF5 /* StarTextureCreator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12558244421B300D34DF5 /* StarTextureCreator.swift */; };
-		14E125C7244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */; };
-		14E125C8244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */; };
-		14E125C9244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */; };
-		14E125CA244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */; };
+		A90D7B04EA624CC6919C8F94 /* CourseSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90D7B04EA624CC6919C8F90 /* CourseSky.swift */; };
+		14E125C7244421B300D34DF5 /* ShotTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* ShotTrail.swift */; };
+		14E125C8244421B300D34DF5 /* ShotTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* ShotTrail.swift */; };
+		14E125C9244421B300D34DF5 /* ShotTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* ShotTrail.swift */; };
+		14E125CA244421B300D34DF5 /* ShotTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E12559244421B300D34DF5 /* ShotTrail.swift */; };
 		14E125CB244421B300D34DF5 /* CircleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1255A244421B300D34DF5 /* CircleRenderer.swift */; };
 		14E125CC244421B300D34DF5 /* CircleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1255A244421B300D34DF5 /* CircleRenderer.swift */; };
 		14E125CD244421B300D34DF5 /* CircleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1255A244421B300D34DF5 /* CircleRenderer.swift */; };
@@ -176,16 +189,10 @@
 		F13000000000000000000005 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000002 /* FirebaseCore */; };
 		F13000000000000000000006 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000003 /* FirebaseAnalytics */; };
 		F13000000000000000000007 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000004 /* FirebaseCrashlytics */; };
+		AA9C04000000000000000001 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1419B425243DAC5B00A74A63 /* GameTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		1419B428243DAC5B00A74A63 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 1400F96E241BF47C003BFED8 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 1400F99D241BF47D003BFED8;
-			remoteInfo = "Untitled Space Game macOS";
-		};
 		14C4ADBF2446545900816A11 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1400F96E241BF47C003BFED8 /* Project object */;
@@ -193,12 +200,21 @@
 			remoteGlobalIDString = 1400F97A241BF47D003BFED8;
 			remoteInfo = "Gravity Golf iOS";
 		};
+		AA9C0400000000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1400F96E241BF47C003BFED8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1400F97A241BF47D003BFED8;
+			remoteInfo = "Gravity Putt iOS";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		AA9C03000000000000000000 /* GravityPutt.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = GravityPutt.storekit; sourceTree = "<group>"; };
 		1400F97B241BF47D003BFED8 /* Gravity Putt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Gravity Putt.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1400F97E241BF47D003BFED8 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		1400F980241BF47D003BFED8 /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
+		AA9C05000000000000000000 /* StoreScreenshotScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshotScene.swift; sourceTree = "<group>"; };
 		1400F986241BF47D003BFED8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		1400F988241BF47D003BFED8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		1400F98D241BF47D003BFED8 /* Gravity Putt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Gravity Putt.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -211,7 +227,7 @@
 		1400F9A2241BF47D003BFED8 /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
 		1400F9A5241BF47D003BFED8 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		1400F9A7241BF47D003BFED8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanetAssetsPrewarm.swift; path = "Gravity Putt Shared/Nodes/PlanetAssetsPrewarm.swift"; sourceTree = SOURCE_ROOT; };
+		140DD75D244699C50045531A /* PlanetArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanetArtwork.swift; sourceTree = "<group>"; };
 		1419B423243DAC5B00A74A63 /* Gravity Putt Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Gravity Putt Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		1419B425243DAC5B00A74A63 /* GameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameTests.swift; sourceTree = "<group>"; };
 		1419B427243DAC5B00A74A63 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -236,9 +252,7 @@
 		14C4ADBA2446545900816A11 /* GravityPuttScreenshots-iOS.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "GravityPuttScreenshots-iOS.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		14C4ADBC2446545900816A11 /* GravityPuttScreenshots_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GravityPuttScreenshots_iOS.swift; sourceTree = "<group>"; };
 		14C4ADBE2446545900816A11 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		14C4ADC4244658E000816A11 /* fastlane_scene_data */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = fastlane_scene_data; sourceTree = "<group>"; };
 		14C4ADEC24465B6C00816A11 /* SnapshotHelper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SnapshotHelper.swift; sourceTree = "<group>"; };
-		14E12539244421B300D34DF5 /* PlanetShader.fsh */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.glsl; path = PlanetShader.fsh; sourceTree = "<group>"; };
 		14E1253A244421B300D34DF5 /* LevelNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LevelNode.swift; sourceTree = "<group>"; };
 		14E1253B244421B300D34DF5 /* Goal.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Goal.swift; sourceTree = "<group>"; };
 		14E1253C244421B300D34DF5 /* AimAssist.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AimAssist.swift; sourceTree = "<group>"; };
@@ -248,12 +262,15 @@
 		14E12540244421B300D34DF5 /* Player.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
 		14E12541244421B300D34DF5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		14E12543244421B300D34DF5 /* SaveUtility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SaveUtility.swift; sourceTree = "<group>"; };
+		D466A321B44466F0936A9D30 /* CourseArchive.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseArchive.swift; sourceTree = "<group>"; };
+		D466A321B44466F0936A9D20 /* CloudSave.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CloudSave.swift; sourceTree = "<group>"; };
 		14E12544244421B300D34DF5 /* HoleStat.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HoleStat.swift; sourceTree = "<group>"; };
 		14E12545244421B300D34DF5 /* GameStats.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GameStats.swift; sourceTree = "<group>"; };
 		14E12546244421B300D34DF5 /* HapticsUtility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HapticsUtility.swift; sourceTree = "<group>"; };
 		14E12547244421B300D34DF5 /* LeaderboardUtility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LeaderboardUtility.swift; sourceTree = "<group>"; };
 		14E12549244421B300D34DF5 /* GameScene+Input.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GameScene+Input.swift"; sourceTree = "<group>"; };
 		14E1254A244421B300D34DF5 /* GameScene+Depth.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GameScene+Depth.swift"; sourceTree = "<group>"; };
+		D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GameScene+PlayForIt.swift"; sourceTree = "<group>"; };
 		14E1254B244421B300D34DF5 /* GameScene+ContactDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "GameScene+ContactDelegate.swift"; sourceTree = "<group>"; };
 		14E1254C244421B300D34DF5 /* GameScene.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
 		14E1254E244421B300D34DF5 /* SpriteCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpriteCategory.swift; sourceTree = "<group>"; };
@@ -265,8 +282,10 @@
 		14E12555244421B300D34DF5 /* SKCodableColor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SKCodableColor.swift; sourceTree = "<group>"; };
 		14E12556244421B300D34DF5 /* SKExtensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SKExtensions.swift; sourceTree = "<group>"; };
 		14E12558244421B300D34DF5 /* StarTextureCreator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StarTextureCreator.swift; sourceTree = "<group>"; };
-		14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppKitContextRenderer.swift; sourceTree = "<group>"; };
+		A90D7B04EA624CC6919C8F90 /* CourseSky.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CourseSky.swift; sourceTree = "<group>"; };
+		14E12559244421B300D34DF5 /* ShotTrail.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShotTrail.swift; sourceTree = "<group>"; };
 		14E1255A244421B300D34DF5 /* CircleRenderer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CircleRenderer.swift; sourceTree = "<group>"; };
+		AA9C04000000000000000002 /* Gravity Putt iOS Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Gravity Putt iOS Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -318,6 +337,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA9C04000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -342,6 +368,7 @@
 				1400F98D241BF47D003BFED8 /* Gravity Putt.app */,
 				1400F99E241BF47D003BFED8 /* Gravity Putt.app */,
 				1419B423243DAC5B00A74A63 /* Gravity Putt Tests.xctest */,
+				AA9C04000000000000000002 /* Gravity Putt iOS Tests.xctest */,
 				14C4ADBA2446545900816A11 /* GravityPuttScreenshots-iOS.xctest */,
 			);
 			name = Products;
@@ -352,6 +379,7 @@
 			children = (
 				1400F97E241BF47D003BFED8 /* AppDelegate.swift */,
 				1400F980241BF47D003BFED8 /* GameViewController.swift */,
+				AA9C05000000000000000000 /* StoreScreenshotScene.swift */,
 				1400F985241BF47D003BFED8 /* LaunchScreen.storyboard */,
 				1400F988241BF47D003BFED8 /* Info.plist */,
 			);
@@ -387,6 +415,7 @@
 			isa = PBXGroup;
 			children = (
 				1419B425243DAC5B00A74A63 /* GameTests.swift */,
+				AA9C03000000000000000000 /* GravityPutt.storekit */,
 				1419B427243DAC5B00A74A63 /* Info.plist */,
 			);
 			path = "Gravity Putt Tests";
@@ -470,7 +499,6 @@
 				14E12557244421B300D34DF5 /* Rendering */,
 				149C264E24464B4E00270F8C /* Analytics */,
 				14E12541244421B300D34DF5 /* Assets.xcassets */,
-				14C4ADC4244658E000816A11 /* fastlane_scene_data */,
 			);
 			path = "Gravity Putt Shared";
 			sourceTree = "<group>";
@@ -483,8 +511,8 @@
 				14E1253F244421B300D34DF5 /* LeaderboardButton.swift */,
 				14E1253A244421B300D34DF5 /* LevelNode.swift */,
 				14E1253E244421B300D34DF5 /* Planet.swift */,
-				14E12539244421B300D34DF5 /* PlanetShader.fsh */,
 				14E12540244421B300D34DF5 /* Player.swift */,
+				14E12559244421B300D34DF5 /* ShotTrail.swift */,
 				14E1253D244421B300D34DF5 /* StarDepthNode.swift */,
 				149C2643244527AC00270F8C /* UnlockLevelsNode.swift */,
 			);
@@ -499,9 +527,10 @@
 				14E12544244421B300D34DF5 /* HoleStat.swift */,
 				14E12547244421B300D34DF5 /* LeaderboardUtility.swift */,
 				14E12543244421B300D34DF5 /* SaveUtility.swift */,
+				D466A321B44466F0936A9D30 /* CourseArchive.swift */,
+				D466A321B44466F0936A9D20 /* CloudSave.swift */,
 				1460A5D424450F66003B6B28 /* Store.swift */,
 				146DC4B224467F01002DF97C /* AnalyticsUtility.swift */,
-				140DD75D244699C50045531A /* PlanetAssetsPrewarm.swift */,
 			);
 			path = Utils;
 			sourceTree = "<group>";
@@ -512,6 +541,7 @@
 				14E1254C244421B300D34DF5 /* GameScene.swift */,
 				14E1254B244421B300D34DF5 /* GameScene+ContactDelegate.swift */,
 				14E1254A244421B300D34DF5 /* GameScene+Depth.swift */,
+				D466A321B44466F0936A9D10 /* GameScene+PlayForIt.swift */,
 				14E12549244421B300D34DF5 /* GameScene+Input.swift */,
 			);
 			path = GameScene;
@@ -543,9 +573,10 @@
 		14E12557244421B300D34DF5 /* Rendering */ = {
 			isa = PBXGroup;
 			children = (
-				14E12559244421B300D34DF5 /* AppKitContextRenderer.swift */,
 				14E1255A244421B300D34DF5 /* CircleRenderer.swift */,
+				140DD75D244699C50045531A /* PlanetArtwork.swift */,
 				14E12558244421B300D34DF5 /* StarTextureCreator.swift */,
+				A90D7B04EA624CC6919C8F90 /* CourseSky.swift */,
 			);
 			path = Rendering;
 			sourceTree = "<group>";
@@ -621,7 +652,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				1419B429243DAC5B00A74A63 /* PBXTargetDependency */,
 			);
 			name = "Gravity Putt Tests";
 			productName = GameTests;
@@ -646,6 +676,24 @@
 			productReference = 14C4ADBA2446545900816A11 /* GravityPuttScreenshots-iOS.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		AA9C04000000000000000006 /* Gravity Putt iOS Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA9C04000000000000000007 /* Build configuration list for PBXNativeTarget "Gravity Putt iOS Tests" */;
+			buildPhases = (
+				AA9C04000000000000000003 /* Sources */,
+				AA9C04000000000000000004 /* Frameworks */,
+				AA9C04000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA9C04000000000000000008 /* PBXTargetDependency */,
+			);
+			name = "Gravity Putt iOS Tests";
+			productName = "Gravity Putt iOS Tests";
+			productReference = AA9C04000000000000000002 /* Gravity Putt iOS Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -667,7 +715,10 @@
 					};
 					1419B422243DAC5B00A74A63 = {
 						CreatedOnToolsVersion = 11.4;
-						TestTargetID = 1400F99D241BF47D003BFED8;
+					};
+					AA9C04000000000000000006 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 1400F97A241BF47D003BFED8;
 					};
 					14C4ADB92446545900816A11 = {
 						CreatedOnToolsVersion = 11.4;
@@ -695,6 +746,7 @@
 				1400F98C241BF47D003BFED8 /* Gravity Putt tvOS */,
 				1400F99D241BF47D003BFED8 /* Gravity Putt macOS */,
 				1419B422243DAC5B00A74A63 /* Gravity Putt Tests */,
+				AA9C04000000000000000006 /* Gravity Putt iOS Tests */,
 				14C4ADB92446545900816A11 /* GravityPuttScreenshots-iOS */,
 			);
 		};
@@ -705,9 +757,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14E1255B244421B300D34DF5 /* PlanetShader.fsh in Resources */,
 				149C268724464F7200270F8C /* GoogleService-Info.plist in Resources */,
-				14C4ADE924465AA800816A11 /* fastlane_scene_data in Resources */,
 				14E1257B244421B300D34DF5 /* Assets.xcassets in Resources */,
 				1400F987241BF47D003BFED8 /* LaunchScreen.storyboard in Resources */,
 			);
@@ -717,7 +767,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14E1255C244421B300D34DF5 /* PlanetShader.fsh in Resources */,
 				14E1257C244421B300D34DF5 /* Assets.xcassets in Resources */,
 				146DC4BA24468278002DF97C /* appcenter.txt in Resources */,
 				1400F998241BF47D003BFED8 /* LaunchScreen.storyboard in Resources */,
@@ -728,7 +777,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				14E1255D244421B300D34DF5 /* PlanetShader.fsh in Resources */,
 				146DC4B82446825D002DF97C /* appcenter.txt in Resources */,
 				14E1257D244421B300D34DF5 /* Assets.xcassets in Resources */,
 				1400F9A6241BF47D003BFED8 /* Main.storyboard in Resources */,
@@ -740,7 +788,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				14E1257E244421B300D34DF5 /* Assets.xcassets in Resources */,
-				14E1255E244421B300D34DF5 /* PlanetShader.fsh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -748,6 +795,14 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA9C04000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA9C03000000000000000001 /* GravityPutt.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -783,7 +838,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				140DD75E244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */,
+				140DD75E244699C50045531A /* PlanetArtwork.swift in Sources */,
 				14E125BB244421B300D34DF5 /* SKCodableColor.swift in Sources */,
 				14E125BF244421B300D34DF5 /* SKExtensions.swift in Sources */,
 				1461FA5424442B3400ACE95D /* NSExtensions.swift in Sources */,
@@ -796,14 +851,19 @@
 				14E1258B244421B300D34DF5 /* HapticsUtility.swift in Sources */,
 				14E1259B244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */,
 				1400F981241BF47D003BFED8 /* GameViewController.swift in Sources */,
+				AA9C05000000000000000001 /* StoreScreenshotScene.swift in Sources */,
 				14E1257F244421B300D34DF5 /* SaveUtility.swift in Sources */,
+				D466A321B44466F0936A9D31 /* CourseArchive.swift in Sources */,
+				D466A321B44466F0936A9D21 /* CloudSave.swift in Sources */,
 				14E12573244421B300D34DF5 /* LeaderboardButton.swift in Sources */,
 				14E12567244421B300D34DF5 /* AimAssist.swift in Sources */,
 				14E125B3244421B300D34DF5 /* SKCircleRect.swift in Sources */,
 				146DC4B324467F01002DF97C /* AnalyticsUtility.swift in Sources */,
 				14E1256F244421B300D34DF5 /* Planet.swift in Sources */,
 				14E12597244421B300D34DF5 /* GameScene+Depth.swift in Sources */,
+				D466A321B44466F0936A9D11 /* GameScene+PlayForIt.swift in Sources */,
 				14E125C3244421B300D34DF5 /* StarTextureCreator.swift in Sources */,
+				A90D7B04EA624CC6919C8F91 /* CourseSky.swift in Sources */,
 				14E1255F244421B300D34DF5 /* LevelNode.swift in Sources */,
 				14E12577244421B300D34DF5 /* Player.swift in Sources */,
 				14E125B7244421B300D34DF5 /* CGExtensions.swift in Sources */,
@@ -811,7 +871,7 @@
 				14E1258F244421B300D34DF5 /* LeaderboardUtility.swift in Sources */,
 				1400F97F241BF47D003BFED8 /* AppDelegate.swift in Sources */,
 				14E12593244421B300D34DF5 /* GameScene+Input.swift in Sources */,
-				14E125C7244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */,
+				14E125C7244421B300D34DF5 /* ShotTrail.swift in Sources */,
 				14E125A3244421B300D34DF5 /* SpriteCategory.swift in Sources */,
 				14E125A7244421B300D34DF5 /* ZPosition.swift in Sources */,
 				14E12583244421B300D34DF5 /* HoleStat.swift in Sources */,
@@ -824,7 +884,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				140DD75F244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */,
+				140DD75F244699C50045531A /* PlanetArtwork.swift in Sources */,
 				14E125BC244421B300D34DF5 /* SKCodableColor.swift in Sources */,
 				14E125C0244421B300D34DF5 /* SKExtensions.swift in Sources */,
 				1461FA5524442B3400ACE95D /* NSExtensions.swift in Sources */,
@@ -838,13 +898,17 @@
 				14E1259C244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */,
 				1400F992241BF47D003BFED8 /* GameViewController.swift in Sources */,
 				14E12580244421B300D34DF5 /* SaveUtility.swift in Sources */,
+				D466A321B44466F0936A9D32 /* CourseArchive.swift in Sources */,
+				D466A321B44466F0936A9D22 /* CloudSave.swift in Sources */,
 				14E12574244421B300D34DF5 /* LeaderboardButton.swift in Sources */,
 				14E12568244421B300D34DF5 /* AimAssist.swift in Sources */,
 				14E125B4244421B300D34DF5 /* SKCircleRect.swift in Sources */,
 				146DC4B424467F01002DF97C /* AnalyticsUtility.swift in Sources */,
 				14E12570244421B300D34DF5 /* Planet.swift in Sources */,
 				14E12598244421B300D34DF5 /* GameScene+Depth.swift in Sources */,
+				D466A321B44466F0936A9D12 /* GameScene+PlayForIt.swift in Sources */,
 				14E125C4244421B300D34DF5 /* StarTextureCreator.swift in Sources */,
+				A90D7B04EA624CC6919C8F92 /* CourseSky.swift in Sources */,
 				14E12560244421B300D34DF5 /* LevelNode.swift in Sources */,
 				14E12578244421B300D34DF5 /* Player.swift in Sources */,
 				14E125B8244421B300D34DF5 /* CGExtensions.swift in Sources */,
@@ -852,7 +916,7 @@
 				14E12590244421B300D34DF5 /* LeaderboardUtility.swift in Sources */,
 				1400F990241BF47D003BFED8 /* AppDelegate.swift in Sources */,
 				14E12594244421B300D34DF5 /* GameScene+Input.swift in Sources */,
-				14E125C8244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */,
+				14E125C8244421B300D34DF5 /* ShotTrail.swift in Sources */,
 				14E125A4244421B300D34DF5 /* SpriteCategory.swift in Sources */,
 				14E125A8244421B300D34DF5 /* ZPosition.swift in Sources */,
 				14E12584244421B300D34DF5 /* HoleStat.swift in Sources */,
@@ -865,7 +929,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				140DD760244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */,
+				140DD760244699C50045531A /* PlanetArtwork.swift in Sources */,
 				14E125BD244421B300D34DF5 /* SKCodableColor.swift in Sources */,
 				14E125C1244421B300D34DF5 /* SKExtensions.swift in Sources */,
 				1461FA5624442B3400ACE95D /* NSExtensions.swift in Sources */,
@@ -879,13 +943,17 @@
 				14E1259D244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */,
 				1400F9A3241BF47D003BFED8 /* GameViewController.swift in Sources */,
 				14E12581244421B300D34DF5 /* SaveUtility.swift in Sources */,
+				D466A321B44466F0936A9D33 /* CourseArchive.swift in Sources */,
+				D466A321B44466F0936A9D23 /* CloudSave.swift in Sources */,
 				14E12575244421B300D34DF5 /* LeaderboardButton.swift in Sources */,
 				14E12569244421B300D34DF5 /* AimAssist.swift in Sources */,
 				14E125B5244421B300D34DF5 /* SKCircleRect.swift in Sources */,
 				146DC4B524467F01002DF97C /* AnalyticsUtility.swift in Sources */,
 				14E12571244421B300D34DF5 /* Planet.swift in Sources */,
 				14E12599244421B300D34DF5 /* GameScene+Depth.swift in Sources */,
+				D466A321B44466F0936A9D13 /* GameScene+PlayForIt.swift in Sources */,
 				14E125C5244421B300D34DF5 /* StarTextureCreator.swift in Sources */,
+				A90D7B04EA624CC6919C8F93 /* CourseSky.swift in Sources */,
 				14E12561244421B300D34DF5 /* LevelNode.swift in Sources */,
 				14E12579244421B300D34DF5 /* Player.swift in Sources */,
 				14E125B9244421B300D34DF5 /* CGExtensions.swift in Sources */,
@@ -893,7 +961,7 @@
 				14E12591244421B300D34DF5 /* LeaderboardUtility.swift in Sources */,
 				1400F9A1241BF47D003BFED8 /* AppDelegate.swift in Sources */,
 				14E12595244421B300D34DF5 /* GameScene+Input.swift in Sources */,
-				14E125C9244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */,
+				14E125C9244421B300D34DF5 /* ShotTrail.swift in Sources */,
 				14E125A5244421B300D34DF5 /* SpriteCategory.swift in Sources */,
 				14E125A9244421B300D34DF5 /* ZPosition.swift in Sources */,
 				14E12585244421B300D34DF5 /* HoleStat.swift in Sources */,
@@ -911,6 +979,7 @@
 				14E12576244421B300D34DF5 /* LeaderboardButton.swift in Sources */,
 				14E125AE244421B300D34DF5 /* Debugging.swift in Sources */,
 				14E1259A244421B300D34DF5 /* GameScene+Depth.swift in Sources */,
+				D466A321B44466F0936A9D14 /* GameScene+PlayForIt.swift in Sources */,
 				149C26422445246600270F8C /* Store.swift in Sources */,
 				14E1256E244421B300D34DF5 /* StarDepthNode.swift in Sources */,
 				1461FA5724442B3400ACE95D /* NSExtensions.swift in Sources */,
@@ -920,18 +989,21 @@
 				14E125A6244421B300D34DF5 /* SpriteCategory.swift in Sources */,
 				14E1259E244421B300D34DF5 /* GameScene+ContactDelegate.swift in Sources */,
 				146DC4B624467F01002DF97C /* AnalyticsUtility.swift in Sources */,
-				140DD761244699C50045531A /* PlanetAssetsPrewarm.swift in Sources */,
+				140DD761244699C50045531A /* PlanetArtwork.swift in Sources */,
 				14E125C6244421B300D34DF5 /* StarTextureCreator.swift in Sources */,
+				A90D7B04EA624CC6919C8F94 /* CourseSky.swift in Sources */,
 				14E12562244421B300D34DF5 /* LevelNode.swift in Sources */,
 				14E1257A244421B300D34DF5 /* Player.swift in Sources */,
 				14E12572244421B300D34DF5 /* Planet.swift in Sources */,
 				14E12566244421B300D34DF5 /* Goal.swift in Sources */,
 				14E12596244421B300D34DF5 /* GameScene+Input.swift in Sources */,
-				14E125CA244421B300D34DF5 /* AppKitContextRenderer.swift in Sources */,
+				14E125CA244421B300D34DF5 /* ShotTrail.swift in Sources */,
 				14E1258E244421B300D34DF5 /* HapticsUtility.swift in Sources */,
 				14E125B6244421B300D34DF5 /* SKCircleRect.swift in Sources */,
 				14E125A2244421B300D34DF5 /* GameScene.swift in Sources */,
 				14E12582244421B300D34DF5 /* SaveUtility.swift in Sources */,
+				D466A321B44466F0936A9D34 /* CourseArchive.swift in Sources */,
+				D466A321B44466F0936A9D24 /* CloudSave.swift in Sources */,
 				14E125B2244421B300D34DF5 /* Design.swift in Sources */,
 				14E12592244421B300D34DF5 /* LeaderboardUtility.swift in Sources */,
 				14E1258A244421B300D34DF5 /* GameStats.swift in Sources */,
@@ -955,18 +1027,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA9C04000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA9C04000000000000000001 /* GameTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		1419B429243DAC5B00A74A63 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 1400F99D241BF47D003BFED8 /* Gravity Putt macOS */;
-			targetProxy = 1419B428243DAC5B00A74A63 /* PBXContainerItemProxy */;
-		};
 		14C4ADC02446545900816A11 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 1400F97A241BF47D003BFED8 /* Gravity Putt iOS */;
 			targetProxy = 14C4ADBF2446545900816A11 /* PBXContainerItemProxy */;
+		};
+		AA9C04000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1400F97A241BF47D003BFED8 /* Gravity Putt iOS */;
+			targetProxy = AA9C0400000000000000000B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1122,7 +1202,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.11.01;
+				MARKETING_VERSION = 2026.12.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1140,14 +1220,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2026.11.02;
 				DEVELOPMENT_TEAM = 72S993BNAV;
-				EXCLUDED_SOURCE_FILE_NAMES = fastlane_scene_data;
 				INFOPLIST_FILE = "$(SRCROOT)/Gravity Putt iOS/Info.plist";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.11.01;
+				MARKETING_VERSION = 2026.12.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1162,6 +1241,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "tvOS App Icon & Top Shelf Image";
+				CODE_SIGN_ENTITLEMENTS = "Gravity Putt tvOS/Gravity Putt.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2020.04.19;
 				DEVELOPMENT_TEAM = 72S993BNAV;
@@ -1190,6 +1270,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "tvOS App Icon & Top Shelf Image";
+				CODE_SIGN_ENTITLEMENTS = "Gravity Putt tvOS/Gravity Putt.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 2020.04.19;
 				DEVELOPMENT_TEAM = 72S993BNAV;
@@ -1280,7 +1361,6 @@
 		1419B42A243DAC5B00A74A63 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = 72S993BNAV;
@@ -1290,19 +1370,17 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 10.15;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.GameTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gravity Putt.app/Contents/MacOS/Gravity Putt";
 			};
 			name = Debug;
 		};
 		1419B42B243DAC5B00A74A63 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = 72S993BNAV;
@@ -1312,12 +1390,11 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 10.15;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.GameTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gravity Putt.app/Contents/MacOS/Gravity Putt";
 			};
 			name = Release;
 		};
@@ -1361,6 +1438,48 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = "Gravity Putt iOS";
 				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		AA9C04000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.GravityPuttTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gravity Putt.app/Gravity Putt";
+			};
+			name = Debug;
+		};
+		AA9C0400000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.GravityPuttTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gravity Putt.app/Gravity Putt";
 			};
 			name = Release;
 		};
@@ -1417,6 +1536,15 @@
 			buildConfigurations = (
 				14C4ADC12446545900816A11 /* Debug */,
 				14C4ADC22446545900816A11 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA9C04000000000000000007 /* Build configuration list for PBXNativeTarget "Gravity Putt iOS Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA9C04000000000000000009 /* Debug */,
+				AA9C0400000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

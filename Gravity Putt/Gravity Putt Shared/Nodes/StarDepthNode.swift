@@ -2,42 +2,57 @@
 //  StarDepthNode.swift
 //  Gravity Putt
 //
-//  Created by Andrew Finke on 3/23/20.
-//  Copyright © 2020 Andrew Finke. All rights reserved.
-//
 
 import SpriteKit
 
-class StarDepthNode: SKSpriteNode {
+/// One repeating plane. Tile count is a function of the viewport, never
+/// the number of holes played or the distance traveled up or down.
+final class StarDepthNode: SKNode {
+    private let texture: SKTexture
+    private let parallax: CGFloat
+    private var extent = CGSize.zero
 
-    // MARK: - Properties -
-
-    private static let starTextureCreator = StarTextureCreator()
-
-    // MARK: - Initalization -
-
-    init(size: CGSize, countRange: Range<Int>, radiusRange: Range<CGFloat>) {
-        let texture = StarDepthNode.starTextureCreator.create(size: size,
-                                                              countRange: countRange,
-                                                              radiusRange: radiusRange)
-        super.init(texture: texture, color: .clear, size: texture.size())
+    init(texture: SKTexture, parallax: CGFloat) {
+        self.texture = texture
+        self.parallax = parallax
+        super.init()
         zPosition = ZPosition.stars.rawValue
     }
 
-    init(previousNode: StarDepthNode) {
-        guard let texture = previousNode.texture else { fatalError() }
-        super.init(texture: texture, color: .clear, size: texture.size())
-        zPosition = ZPosition.stars.rawValue
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func cover(_ viewport: CGSize) {
+        let size = texture.size()
+        let columns = Int(ceil(viewport.width / size.width)) + 1
+        let rows = Int(ceil(viewport.height / size.height)) + 1
+        extent = viewport
+        if children.count != columns * rows {
+            removeAllChildren()
+            for _ in 0..<(columns * rows) {
+                let tile = SKSpriteNode(texture: texture)
+                tile.anchorPoint = .zero
+                addChild(tile)
+            }
+        }
+        for (index, tile) in children.enumerated() {
+            tile.position = CGPoint(x: CGFloat(index % columns) * size.width,
+                                    y: CGFloat(index / columns) * size.height)
+        }
     }
 
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
+    func follow(_ center: CGPoint, zoom: CGFloat = 1) {
+        // Distant stars barely change size as the camera pulls back.
+        // Scale the tiled plane and its offset about the same camera center.
+        let scale = zoom + parallax * (1 - zoom)
+        if xScale != scale { setScale(scale) }
 
-    func showShape() {
-        let _viz = SKShapeNode(rectOf: size)
-        _viz.fillColor = SKColor.white.withAlphaComponent(0.1)
-        _viz.zPosition = -2
-        addChild(_viz)
+        func origin(_ value: CGFloat, _ span: CGFloat, _ tile: CGFloat) -> CGFloat {
+            let offset = value * parallax - span / 2
+            let wrapped = offset - floor(offset / tile) * tile
+            return value - span / 2 * scale - wrapped * scale
+        }
+        let size = texture.size()
+        position = CGPoint(x: origin(center.x, extent.width, size.width),
+                           y: origin(center.y, extent.height, size.height))
     }
 }

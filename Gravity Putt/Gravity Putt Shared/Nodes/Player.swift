@@ -1,20 +1,31 @@
 //
 //  Player.swift
-//  Gravity Putt iOS
-//
-//  Created by Andrew Finke on 3/13/20.
-//  Copyright © 2020 Andrew Finke. All rights reserved.
+//  Gravity Putt
 //
 
 import SpriteKit
 
-class Player: SKNode {
+final class Player: SKNode {
+    private let rim: SKSpriteNode
+    var rimAlpha: CGFloat { rim.alpha }
 
-    // MARK: - Initalization -
+    static func makeRim(diameter: CGFloat) -> SKSpriteNode {
+        let size = diameter * 1.25
+        let rim = SKSpriteNode(texture: CircleRenderer.dot, size: CGSize(width: size, height: size))
+        rim.color = SKColor(red: 0.14, green: 0.09, blue: 0.32, alpha: 1)
+        rim.colorBlendFactor = 1
+        rim.zPosition = -0.5
+        rim.alpha = 0
+        return rim
+    }
+
+    private static let glow = CircleRenderer.glow([(0, 0.65), (0.27, 0.28), (0.52, 0.09), (1, 0)],
+                                                  pixels: 96)
 
     init(radius: CGFloat) {
+        let diameter = 2 * (radius + 2)
+        rim = Self.makeRim(diameter: diameter)
         super.init()
-
         let body = SKPhysicsBody(circleOfRadius: radius)
         body.affectedByGravity = false
         body.fieldBitMask = SpriteCategory.none
@@ -26,25 +37,19 @@ class Player: SKNode {
         body.friction = 0.95
         physicsBody = body
 
-        let rendererSize = CGSize(width: 20, height: 30)
-        let renderer = ContextRenderer(size: rendererSize)
-        let image = renderer.image { ctx in
-            SKColor.white.setFill()
-            let center = CGPoint(x: rendererSize.width / 2, y: rendererSize.height / 2)
-            ctx.cgContext.addArc(center: center,
-                                 radius: radius,
-                                 startAngle: 0,
-                                 endAngle: CGFloat.pi * 2,
-                                 clockwise: true)
-            ctx.cgContext.fillPath()
-        }
-        let shape = SKSpriteNode(texture: SKTexture(image: image))
-        addChild(shape)
-
+        let halo = SKSpriteNode(texture: Player.glow, size: CGSize(width: 54, height: 54))
+        halo.blendMode = .add
+        halo.zPosition = -1
+        addChild(halo)
+        addChild(rim)
+        addChild(SKSpriteNode(texture: CircleRenderer.dot, size: CGSize(width: diameter, height: diameter)))
         zPosition = ZPosition.player.rawValue
     }
 
-    required init?(coder aDecoder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
+    // Separate the ball from a bright surface, leaving a clean silhouette in open sky.
+    func updateRim(clearance: CGFloat) {
+        rim.alpha = 0.85 * min(1, max(0, (25 - clearance) / 16))
     }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 }

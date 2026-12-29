@@ -21,6 +21,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
 
+    func applicationWillTerminate(_ notification: Notification) {
+        SaveUtility.finishPendingWrites()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return true
     }

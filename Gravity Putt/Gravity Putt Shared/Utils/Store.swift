@@ -1,128 +1,211 @@
 //
 //  Store.swift
-//  Magic
-//
-//  Created by Andrew Finke on 11/16/19.
-//  Copyright © 2019 Andrew Finke. All rights reserved.
+//  Gravity Putt
 //
 
 import StoreKit
 
-class Store: NSObject, SKProductsRequestDelegate, SKPaymentTransactionObserver {
-    
-    // MARK: - Types -
-    
-    enum StoreError: Error {
-        case unableToMakePayments
-        case noProduct
+final class Store: NSObject, SKProductsRequestDelegate, SKPaymentTransactionObserver {
+    static let shared = Store()
+    static let identifier = "com.andrewfinke.space.golf.unlock.levels"
+
+    enum State: Equatable {
+        case idle, purchasing, deferred, restoring, cancelled, failed, restricted, noPurchases, restoreFailed
+
+        var isBusy: Bool {
+            self == .purchasing || self == .deferred || self == .restoring
+        }
+
+        var message: String? {
+            switch self {
+            case .idle: return nil
+            case .purchasing: return "Waiting for the App Store…"
+            case .deferred: return "Waiting for approval."
+            case .restoring: return "Looking for purchases…"
+            case .cancelled: return "Cancelled. Your score is saved."
+            case .failed: return "Purchase failed. Try again."
+            case .restricted: return "Purchases are disabled on this device."
+            case .noPurchases: return "No purchase found for this account."
+            case .restoreFailed: return "Couldn’t restore. Try again."
+            }
+        }
     }
-    
-    // MARK: - Properties -
-    
-    private static let unlockLevelsIdentifier = "com.andrewfinke.space.golf.unlock.levels"
-    private static let priceFormatter: NumberFormatter = {
+
+    struct Offer {
+        let price: String?
+        let loadingPrice: Bool
+        let state: State
+    }
+
+    var offer: Offer? {
+        hasUnlimited ? nil : Offer(price: price, loadingPrice: request != nil, state: state)
+    }
+
+    private let defaults: UserDefaults
+    private lazy var queue = SKPaymentQueue.default()
+    private var observing = false
+    private var request: SKProductsRequest?
+    private var product: SKProduct?
+    private(set) var state = State.idle
+    var onChange: (() -> Void)?
+
+    // Retain the original product and entitlement key for existing customers.
+    var hasUnlimited: Bool {
+        #if os(tvOS)
+        return true
+        #else
+        return defaults.bool(forKey: Self.identifier)
+        #endif
+    }
+
+    var price: String? {
+        guard let product = product else { return nil }
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
-        return formatter
-    }()
+        formatter.locale = product.priceLocale
+        return formatter.string(from: product.price)
+    }
 
-    private let queue = SKPaymentQueue.default()
-    private var unlockLevelsProduct: SKProduct? {
-        didSet {
-            guard let p = unlockLevelsProduct else { return }
-            Store.priceFormatter.locale = p.priceLocale
-            let price = Store.priceFormatter.string(from: p.price)
-            UserDefaults.standard.set(price, forKey: "unlockLevelsProductPrice")
-        }
-    }
-    
-    var unlockStateUpdated: ((Bool) -> Void)?
-    var hasPurchasedUnlockLevels: Bool {
-        return UserDefaults.standard.bool(forKey: Store.unlockLevelsIdentifier)
-    }
-    // MARK: - Initalization -
-    
-    override init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         super.init()
-        queue.add(self)
-        sync()
     }
-    
-    // MARK: - Helpers -
-    
-    func sync() {
-        let request = SKProductsRequest(productIdentifiers: [
-            Store.unlockLevelsIdentifier
-        ])
+
+    func startObserving() {
+        #if !os(tvOS)
+        guard !observing else { return }
+        observing = true
+        queue.add(self)
+        #endif
+    }
+
+    deinit {
+        request?.cancel()
+        if observing { queue.remove(self) }
+    }
+
+    func loadPrice() {
+        guard observing, !hasUnlimited, request == nil, product == nil else { return }
+        let request = SKProductsRequest(productIdentifiers: [Self.identifier])
+        self.request = request
         request.delegate = self
         request.start()
+        onChange?()
     }
-    
+
+    func prepareOffer() {
+        if !state.isBusy { state = .idle }
+        loadPrice()
+    }
+
     func restore() {
-        queue.restoreCompletedTransactions()
-    }
-    
-    func hasUnlockedAllLevels() -> Bool {
-        return UserDefaults.standard.bool(forKey: Store.unlockLevelsIdentifier)
-    }
-    
-    func purchaseUnlockLevels() {
-        guard SKPaymentQueue.canMakePayments() else {
-            return
-        }
-        guard let unlockLevelsProduct = self.unlockLevelsProduct else {
-            return
-        }
-        
-        let payment = SKPayment(product: unlockLevelsProduct)
-        queue.add(payment)
-        
-        AnalyticsUtility.shared.queue(event: "purchaseAttempt", parameters: nil)
-    }
-    
-    // MARK: - SKProductsRequestDelegate -
-    
-    func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
-        var unlockLevels: SKProduct?
-        for product in response.products {
-            if product.productIdentifier == Store.unlockLevelsIdentifier {
-                unlockLevels = product
-            } else {
-                fatalError()
+        guard observing, !state.isBusy, !hasUnlimited else { return }
+        update(.restoring, event: "restoreAttempt")
+        if #available(iOS 15, macOS 12, tvOS 15, *) {
+            Task { @MainActor in
+                // A non-consumable can already be available locally, even if the
+                // legacy queue has no transactions left to deliver.
+                for await result in StoreKit.Transaction.currentEntitlements {
+                    guard case .verified(let transaction) = result,
+                          transaction.productID == Self.identifier, transaction.revocationDate == nil else { continue }
+                    if !hasUnlimited { unlock(restored: true) }
+                    return
+                }
+                if !hasUnlimited { queue.restoreCompletedTransactions() }
             }
+        } else {
+            queue.restoreCompletedTransactions()
         }
-        self.unlockLevelsProduct = unlockLevels
     }
-    
-    // MARK: - SKPaymentTransactionObserver -
-    
+
+    private func unlock(restored: Bool) {
+        defaults.set(true, forKey: Self.identifier)
+        update(.idle, event: restored ? "purchaseRestored" : "purchaseCompleted")
+    }
+
+    func purchase() {
+        guard observing, !state.isBusy, !hasUnlimited else { return }
+        guard SKPaymentQueue.canMakePayments() else {
+            update(.restricted, event: "purchaseRestricted")
+            return
+        }
+        guard let product = product, price != nil else {
+            loadPrice()
+            return
+        }
+        update(.purchasing, event: "purchaseAttempt")
+        queue.add(SKPayment(product: product))
+    }
+
+    private func update(_ newState: State, event: String) {
+        state = newState
+        AnalyticsUtility.shared.queue(event: event, parameters: nil)
+        AnalyticsUtility.shared.flushQueue()
+        onChange?()
+    }
+
+    func productsRequest(_ request: SKProductsRequest, didReceive response: SKProductsResponse) {
+        DispatchQueue.main.async {
+            guard request === self.request else { return }
+            self.request = nil
+            self.product = response.products.first { $0.productIdentifier == Self.identifier }
+            if self.price == nil {
+                self.product = nil
+                AnalyticsUtility.shared.queue(event: "unlimitedPriceUnavailable", parameters: nil)
+            }
+            self.onChange?()
+        }
+    }
+
+    func request(_ request: SKRequest, didFailWithError error: Error) {
+        DispatchQueue.main.async {
+            guard request === self.request else { return }
+            self.request = nil
+            AnalyticsUtility.shared.queue(event: "unlimitedPriceUnavailable", parameters: nil)
+            self.onChange?()
+        }
+    }
+
     func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
         for transaction in transactions {
-            switch transaction.transactionState {
-            case .purchasing:
-                break
-            case .purchased:
-                finish(transaction: transaction, success: true)
-                AnalyticsUtility.shared.queue(event: "purchaseCompleted", parameters: nil)
-            case .failed:
-                finish(transaction: transaction, success: false)
-                AnalyticsUtility.shared.queue(event: "purchaseFailed", parameters: nil)
-            case .restored:
-                finish(transaction: transaction, success: true)
-                AnalyticsUtility.shared.queue(event: "purchaseRestored", parameters: nil)
-            case .deferred:
-                break
-            @unknown default:
-                break
+            let cancelled = (transaction.error as? SKError)?.code == .paymentCancelled
+            if handle(transaction.transactionState, productID: transaction.payment.productIdentifier, cancelled: cancelled) {
+                queue.finishTransaction(transaction)
             }
         }
     }
-    
-    // MARK: - Helpers -
-    
-    func finish(transaction: SKPaymentTransaction, success: Bool) {
-        queue.finishTransaction(transaction)
-        UserDefaults.standard.set(success, forKey: Store.unlockLevelsIdentifier)
-        unlockStateUpdated?(success)
+
+    /// A transaction may only be finished after delivery. A failure never revokes a prior unlock.
+    @discardableResult
+    func handle(_ result: SKPaymentTransactionState, productID: String, cancelled: Bool = false) -> Bool {
+        guard productID == Self.identifier else { return false }
+        switch result {
+        case .purchased, .restored:
+            unlock(restored: result == .restored)
+            return true
+        case .failed:
+            update(cancelled ? .cancelled : .failed, event: cancelled ? "purchaseCancelled" : "purchaseFailed")
+            return true
+        case .deferred:
+            update(.deferred, event: "purchasePending")
+            return false
+        case .purchasing:
+            state = .purchasing
+            onChange?()
+            return false
+        @unknown default:
+            return false
+        }
+    }
+
+    func paymentQueueRestoreCompletedTransactionsFinished(_ queue: SKPaymentQueue) {
+        guard !hasUnlimited else { return }
+        update(.noPurchases, event: "restoreEmpty")
+    }
+
+    func paymentQueue(_ queue: SKPaymentQueue, restoreCompletedTransactionsFailedWithError error: Error) {
+        guard !hasUnlimited else { return }
+        let cancelled = (error as? SKError)?.code == .paymentCancelled
+        update(cancelled ? .cancelled : .restoreFailed, event: cancelled ? "restoreCancelled" : "restoreFailed")
     }
 }
