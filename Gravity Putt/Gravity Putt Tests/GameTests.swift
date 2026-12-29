@@ -738,6 +738,79 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(try CourseArchive(scene: XCTUnwrap(disk.read(owner: nil))).position, legacy.position)
     }
 
+    #if DEBUG && os(iOS) && !targetEnvironment(simulator)
+    @MainActor
+    func testIsolatedDevelopmentCloudRoundTrip() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["GRAVITY_PUTT_DEVELOPMENT_CLOUD_QA"] == "1",
+                          "Requires an explicitly verified Development-signed test host")
+        XCTAssertTrue(Debugging.isRunningTests)
+        let container = CKContainer(identifier: "iCloud.com.andrewfinke.space.golf")
+        let status = try await container.accountStatus()
+        try XCTSkipUnless(status == .available, "No iCloud account available")
+        let name = "dot-qa-" + UUID().uuidString
+        print("Gravity Putt Development QA record: \(name)")
+        let id = CKRecord.ID(recordName: name)
+        let database = PrivateCourseDatabase(recordName: name)
+        func fetch() async throws -> CloudCourse {
+            try await withCheckedThrowingContinuation { continuation in
+                database.fetch { continuation.resume(with: $0) }
+            }
+        }
+        func save(_ archive: CourseArchive, replacing course: CloudCourse) async throws -> CloudCourse {
+            try await withCheckedThrowingContinuation { continuation in
+                database.save(archive, replacing: course) { continuation.resume(with: $0) }
+            }
+        }
+        func cleanup() async throws {
+            do { _ = try await container.privateCloudDatabase.deleteRecord(withID: id) }
+            catch let error as CKError where error.code == .unknownItem { }
+            let deleted = try await fetch()
+            XCTAssertNil(deleted.archive, "Only the synthetic record is deleted")
+            print("Gravity Putt Development QA record cleanup verified: \(name)")
+        }
+        let empty = try await fetch()
+        guard empty.archive == nil else {
+            XCTFail("Synthetic record must not already exist")
+            return
+        }
+        let scene = checkpoint()
+        tap(scene, at: scene.unlockLevelsNode.playPoint)
+        pull(scene)
+        let shot = try XCTUnwrap(scene.round.putt)
+        let inline = try CourseArchive(scene: scene)
+        do {
+            _ = try await save(inline, replacing: empty)
+            let first = try await fetch()
+            let readback = try XCTUnwrap(first.archive)
+            XCTAssertEqual(readback.data, inline.data)
+            let resumed = game(try JSONDecoder().decode(GameScene.self, from: readback.data))
+            XCTAssertEqual(resumed.round.putt, shot)
+            XCTAssertEqual(resumed.gameStats.holeStrokes, 1)
+            // Valid trailing JSON whitespace exercises the asset path without
+            // creating an imaginary enormous course or touching player data.
+            var padded = inline.data
+            padded.append(Data(repeating: 0x20, count: 750_001))
+            let asset = try CourseArchive(data: padded)
+            _ = try await save(asset, replacing: first)
+            let second = try await fetch()
+            XCTAssertEqual(second.archive?.data, asset.data)
+            XCTAssertEqual(second.archive?.position, inline.position)
+            do {
+                _ = try await save(inline, replacing: first)
+                XCTFail("A stale change tag must not overwrite the asset")
+            } catch let error as CKError {
+                XCTAssertEqual(error.code, .serverRecordChanged)
+            }
+            let unchanged = try await fetch()
+            XCTAssertEqual(unchanged.archive?.data, asset.data)
+            try await cleanup()
+        } catch {
+            try await cleanup()
+            throw error
+        }
+    }
+    #endif
+
     func testCancellationPendingAndFailedRestoreCannotBypassLimit() throws {
         let scene = game()
         for _ in 1...18 { finish(scene) }
