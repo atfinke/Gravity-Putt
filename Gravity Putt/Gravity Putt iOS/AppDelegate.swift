@@ -17,7 +17,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
         #if !targetEnvironment(simulator)
-        FirebaseApp.configure()
+        if !Debugging.isRunningTests { FirebaseApp.configure() }
         #endif
         
         return true
@@ -40,13 +40,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: windowScene)
-        #if DEBUG && targetEnvironment(simulator)
-        // Hosted tests create their own scene, store and save state.
-        let testing = NSClassFromString("XCTestCase") != nil
-        window.rootViewController = testing ? UIViewController() : GameViewController()
-        #else
-        window.rootViewController = GameViewController()
-        #endif
+        // Hosted tests own their isolated scene, saves and service fixture.
+        // Never open the player's ordinary course merely to run a test on a phone.
+        window.rootViewController = Debugging.isRunningTests ? UIViewController() : GameViewController()
         self.window = window
         window.makeKeyAndVisible()
     }

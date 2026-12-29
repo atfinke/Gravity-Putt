@@ -792,7 +792,13 @@ final class CourseTests: XCTestCase {
         let old = OriginalSave()
         let data = try JSONEncoder().encode(old)
         defaults.set(true, forKey: "com.andrewfinke.space.golf.unlock.levels")
-        let scene = game(try JSONDecoder().decode(GameScene.self, from: data))
+        XCTAssertTrue(Debugging.isRunningTests)
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        defer { SaveUtility.finishPendingWrites(); try? FileManager.default.removeItem(at: path) }
+        let disk = SaveUtility(directory: path, defaults: defaults)
+        try disk.write(data, immediately: true)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path.appendingPathComponent("scene_data").path))
+        let scene = game(try XCTUnwrap(disk.read()))
         XCTAssertTrue(scene.canPlay)
         XCTAssertNil(scene.unlockLevelsNode.parent)
         XCTAssertEqual(scene.lastLevel?.number, 41)
@@ -802,7 +808,9 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(scene.gameStats.fores, 3)
         XCTAssertEqual(scene.gameStats.holeStrokes, 2)
         XCTAssertEqual(scene.gameStats.holeDuration, 8)
-        XCTAssertEqual(try reload(scene).gameStats, scene.gameStats)
+        try disk.write(CourseArchive(scene: scene).data, immediately: true)
+        XCTAssertEqual(disk.read()?.gameStats, scene.gameStats)
+        XCTAssertTrue(game(try XCTUnwrap(disk.read())).canPlay)
     }
 
     #if os(iOS) && targetEnvironment(simulator)

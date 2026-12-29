@@ -40,6 +40,7 @@ class AnalyticsUtility {
     }
     
     func queue(event: String, parameters: [String: String]?) {
+        guard !Debugging.isRunningTests else { return }
         queue.async {
             self.queued.append((event, parameters))
         }
