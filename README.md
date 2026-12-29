@@ -14,7 +14,7 @@ Progress saves locally and syncs with iCloud when available. Play for It commits
 
 ## Development
 
-Open `Gravity Putt/Gravity Putt.xcodeproj`. Use **Gravity Putt Tests** for shared macOS tests or **Gravity Putt iOS** for native and local StoreKit tests. Mac builds target Apple silicon (macOS 12+); Apple TV targets tvOS 15+. All three apps use the existing bundle-matched Firebase configuration for analytics and crashes; platform event delivery and symbol upload still need release verification.
+Open `Gravity Putt/Gravity Putt.xcodeproj`. Use **Gravity Putt Tests** for shared macOS tests or **Gravity Putt iOS** for native and local StoreKit tests. Release builds target iOS 26+, macOS 26+ (Apple silicon), and tvOS 26+. All three apps use the existing bundle-matched Firebase configuration for analytics and crashes; platform event delivery and symbol upload still need release verification.
 
 The game uses the active display refresh rate while playing and drops to 30 Hz after 0.8 seconds at rest to save power. Measure frame pacing on hardware. To replay two putts and inspect renderer performance without accessing player data:
 
