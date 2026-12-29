@@ -8,10 +8,8 @@
 
 import Foundation
 
-#if os(iOS) && !targetEnvironment(simulator)
+#if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
 import FirebaseAnalytics
-#elseif canImport(AppCenterAnalytics)
-import AppCenterAnalytics
 #endif
 
 class AnalyticsUtility {
@@ -29,10 +27,8 @@ class AnalyticsUtility {
     func flushQueue() {
         self.queue.async {
             for item in self.queued {
-                #if os(iOS) && !targetEnvironment(simulator)
+                #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
                 Analytics.logEvent(item.event, parameters: item.parameters)
-                #elseif canImport(AppCenterAnalytics) && !targetEnvironment(simulator)
-                MSAnalytics.trackEvent(item.event, withProperties: item.parameters)
                 #endif
             }
             self.queued = []
