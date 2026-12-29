@@ -60,6 +60,7 @@ class GameScene: SKScene, Codable {
     private var activeFrameRate = 60
     private var restingSince: TimeInterval?
     private var lastTick: TimeInterval = 0
+    private var lastArrivedHole: Int?
     var previousFrame: TimeInterval?
     private var frameInterval: TimeInterval = 1.0 / 60
     var levels = [LevelNode]()
@@ -822,7 +823,21 @@ class GameScene: SKScene, Codable {
         }
     }
 
+    // One first playable arrival per hole in this live scene, not a saved analytics flag.
+    func takePlayableHoleArrival() -> Int? {
+        let number = gameStats.holeNumber
+        guard lastArrivedHole != number, canPlay else { return nil }
+        lastArrivedHole = number
+        return number
+    }
+
     override func update(_ currentTime: TimeInterval) {
+        #if !targetEnvironment(simulator)
+        if presentingController != nil, view != nil, !Debugging.isRunningTests,
+           let number = takePlayableHoleArrival() {
+            AnalyticsUtility.shared.queue(event: "holeStarted", parameters: ["number": number.description])
+        }
+        #endif
         if let previous = previousFrame {
             let dt = currentTime - previous
             // A suspension is not a long physics step.
