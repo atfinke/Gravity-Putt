@@ -104,7 +104,6 @@ final class CloudSave {
     private var busy = false
     private var generation = 0
     private var conflicts = 0
-    private var confirmation: ((Bool) -> Void)?
     private var observers = [NSObjectProtocol]()
     private var retry: DispatchWorkItem?
     private var timeout: DispatchWorkItem?
@@ -133,39 +132,27 @@ final class CloudSave {
         timeout?.cancel()
     }
 
-    func save(_ snapshot: CourseArchive, scene: GameScene) {
+    @discardableResult
+    func save(_ snapshot: CourseArchive, scene: GameScene, immediately: Bool = false) -> Bool {
+        do { try disk.write(snapshot.data, immediately: immediately) }
+        catch {
+            print("Unable to save Gravity Putt: \(error.localizedDescription)")
+            return false
+        }
         self.scene = scene
         latest = snapshot
-        do { try disk.write(snapshot.data, immediately: false) }
-        catch { print("Unable to save Gravity Putt: \(error.localizedDescription)") }
-        // Recheck a signed-out device on activation, account change or an
-        // explicit Play for It tap, instead of asking iCloud on every putt.
+        // Recheck on activation or account change rather than every signed-out shot.
         if !needsSignIn { sync() }
+        return true
     }
 
-    func confirm(scene: GameScene, refresh: Bool = false, completion: @escaping (Bool) -> Void) {
-        guard confirmation == nil else { completion(false); return }
-        do {
-            let snapshot = try CourseArchive(scene: scene)
-            try disk.write(snapshot.data, immediately: true)
-            self.scene = scene
-            latest = snapshot
-        } catch {
-            completion(false)
-            return
-        }
-        confirmation = completion
-        let deadline = DispatchWorkItem { [weak self] in
-            // A timed-out write may already be on the server. Invalidate only
-            // its callback and fetch the winning record before attempting a resume.
-            self?.invalidateRequest()
-        }
-        timeout = deadline
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: deadline)
-        // Opening the challenge checks for progress from another device.
-        // At release the change tag itself arbitrates competing attempts.
-        if refresh { readingRequired = true }
-        sync()
+    /// A local atomic write is the only prerequisite to launch a challenge.
+    func commit(scene: GameScene) throws {
+        let snapshot = try CourseArchive(scene: scene)
+        try disk.write(snapshot.data, immediately: true)
+        self.scene = scene
+        latest = snapshot
+        if !needsSignIn { sync() }
     }
 
     func refresh() {
@@ -178,32 +165,33 @@ final class CloudSave {
         busy = false
         remote = nil
         readingRequired = true
-        finish(false)
-    }
-
-    private func finish(_ success: Bool) {
         timeout?.cancel()
         timeout = nil
-        let callback = confirmation
-        confirmation = nil
-        callback?(success)
-    }
-
-    private func sync() {
-        guard !busy, let latest = latest, let scene = scene else { return }
         retry?.cancel()
         retry = nil
+    }
+
+    private func beginRequest() -> CourseDatabase.Reply {
+        generation += 1
         let token = generation
-        let reply: CourseDatabase.Reply = { [weak self] result in
+        busy = true
+        let deadline = DispatchWorkItem { [weak self] in
+            guard let self = self, token == self.generation, self.busy else { return }
+            self.invalidateRequest()
+            self.retryAfter(30)
+        }
+        timeout = deadline
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: deadline)
+        return { [weak self] result in
             DispatchQueue.main.async {
-                guard let self = self, token == self.generation else { return }
+                guard let self = self, token == self.generation, self.busy else { return }
                 self.busy = false
+                self.timeout?.cancel()
+                self.timeout = nil
                 switch result {
                 case .success(let record):
                     if self.needsSignIn {
                         self.needsSignIn = false
-                        self.scene?.offerMessage = nil
-                        self.scene?.updatePlayButton()
                     }
                     self.remote = record
                     self.sync()
@@ -212,10 +200,15 @@ final class CloudSave {
                 }
             }
         }
+    }
+
+    private func sync() {
+        guard !busy, let latest = latest, let scene = scene else { return }
+        retry?.cancel()
+        retry = nil
         guard !readingRequired, let remote = remote else {
-            busy = true
             readingRequired = false
-            database.fetch(reply)
+            database.fetch(beginRequest())
             return
         }
 
@@ -242,18 +235,16 @@ final class CloudSave {
         }
         if remote.archive?.position == latest.position {
             conflicts = 0
-            finish(true)
             return
         }
-        busy = true
-        database.save(latest, replacing: remote, reply: reply)
+        database.save(latest, replacing: remote, reply: beginRequest())
     }
 
     private func switchAccount(to owner: String, archive: CourseArchive?) {
         // Decode and stage the destination before switching the disk owner.
         // A corrupt cloud file must never route this player's next shot to it.
         do {
-            let local = disk.read(owner: owner)
+            let local = try disk.readValidated(owner: owner)
             let stored = try local.map { try CourseArchive(scene: $0) }
             let next: GameScene
             if let archive = archive, stored?.position.compare(with: archive.position) != .local {
@@ -269,7 +260,8 @@ final class CloudSave {
     }
 
     private func canReplace(_ scene: GameScene) -> Bool {
-        scene.isPlayerReadyForHit && !scene.isTransitioning && !scene.isTargetingInput &&
+        scene.replaceScene != nil && scene.isPlayerReadyForHit && scene.round.putt == nil && !scene.previewingShot &&
+            !scene.isTransitioning && !scene.isTargetingInput && !scene.checkingShot &&
             scene.store.offer?.state.isBusy != true
     }
 
@@ -285,9 +277,7 @@ final class CloudSave {
     }
 
     private func install(_ next: GameScene) {
-        guard let current = scene, let replace = current.replaceScene else { finish(false); return }
-        confirmation = nil
-        finish(false)
+        guard let current = scene, let replace = current.replaceScene else { return }
         current.resumeFrameRate()
         current.cloudSave = nil
         next.cloudSave = self
@@ -304,11 +294,7 @@ final class CloudSave {
         if (error as? CKError)?.code == .notAuthenticated {
             needsSignIn = true
             remote = nil
-            finish(false)
-            if let owner = disk.owner, owner != Self.guest, let scene = scene {
-                if canReplace(scene) { switchAccount(to: Self.guest, archive: nil) }
-                else { retryAfter(0.5) }
-            }
+            switchToGuestWhenSafe()
             return
         }
         if let ck = error as? CKError, ck.code == .serverRecordChanged, conflicts < 3 {
@@ -317,10 +303,23 @@ final class CloudSave {
             return
         }
         conflicts = 0
-        finish(false)
         if let ck = error as? CKError, [.networkFailure, .networkUnavailable, .serviceUnavailable,
                                         .requestRateLimited, .zoneBusy].contains(ck.code) {
             retryAfter(max(30, ck.retryAfterSeconds ?? 0))
+        }
+    }
+
+    // A confirmed sign-out is not a network retry. Preserve the departing
+    // course through its current gesture or flight, then install the guest slot.
+    private func switchToGuestWhenSafe() {
+        guard needsSignIn, let owner = disk.owner, owner != Self.guest, let scene = scene else { return }
+        if canReplace(scene) {
+            switchAccount(to: Self.guest, archive: nil)
+        } else {
+            let work = DispatchWorkItem { [weak self] in self?.switchToGuestWhenSafe() }
+            retry?.cancel()
+            retry = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
         }
     }
 

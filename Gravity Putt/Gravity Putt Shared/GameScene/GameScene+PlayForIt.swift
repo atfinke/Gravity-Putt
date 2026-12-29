@@ -45,13 +45,11 @@ extension GameScene {
         guard needsUnlock, !checkingShot, !isTransitioning, unlockLevelsNode.acceptsInput,
               store.offer?.state.isBusy == false,
               round.canTry(gameStats) || round.putt?.isChallenge == true else { return }
-        // Check for a shot already spent on another device before leaving the offer.
-        confirmProgress(refresh: true) { scene in
-            guard scene.needsUnlock, scene.store.offer?.state.isBusy == false else { return }
-            scene.previewingShot = true
-            scene.resumeFrameRate()
-            scene.dismissOffer()
-        }
+        offerMessage = nil
+        previewingShot = true
+        updateShotHint()
+        resumeFrameRate()
+        dismissOffer()
     }
 
     func leavePreview() {
@@ -62,68 +60,16 @@ extension GameScene {
         returnToOffer(after: 0)
     }
 
-    /// Before any challenge physics is visible, commit the exact release to
-    /// disk and win the conditional cloud write for this numbered hole.
-    func confirmChallenge(_ putt: SavedPutt) {
-        confirmProgress { scene in
-            guard scene.round.putt?.id == putt.id else { return }
-            scene.previewingShot = true
-            scene.launchConfirmedShotIfNeeded()
-        }
-    }
-
-    private func confirmProgress(refresh: Bool = false, _ completion: @escaping (GameScene) -> Void) {
-        checkingShot = true
-        offerMessage = nil
-        // Keep the offer still during a fast reply.
-        run(.sequence([.wait(forDuration: 0.35), .run { [weak self] in
-            guard let scene = self, scene.checkingShot else { return }
-            scene.offerMessage = "Checking iCloud…"
-            scene.updatePlayButton()
-            scene.updateShotHint()
-        }]), withKey: "shotStatus")
-        updatePlayButton()
-        updateShotHint()
-        let finish: (Bool) -> Void = { [weak self] success in
-            guard let scene = self, scene.checkingShot else { return }
-            scene.removeAction(forKey: "shotStatus")
-            scene.checkingShot = false
-            if success {
-                scene.offerMessage = nil
-            } else if scene.cloudSave?.needsSignIn == true {
-                scene.offerMessage = "Sign in to iCloud to play for it."
-            } else {
-                scene.offerMessage = "Couldn’t sync with iCloud. Try again when connected."
-            }
-            scene.updateShotHint()
-            if success {
-                completion(scene)
-                // The outgoing buttons and message fade together.
-                if !scene.isTransitioning { scene.updatePlayButton() }
-            } else {
-                scene.aimAssist.run(.fadeOut(withDuration: 0.06))
-                scene.updatePlayButton()
-                if scene.unlockLevelsNode.parent == nil {
-                    scene.previewingShot = false
-                    scene.refreshUnlock()
-                }
-            }
-        }
-        // Unpresented scenes are used for offline replays and unit tests.
-        if let sync = cloudSave {
-            sync.confirm(scene: self, refresh: refresh, completion: finish)
-        } else {
-            finish(view == nil)
-        }
-    }
-
+    /// The shot is already committed on disk before it can reach this path.
     func resumeSavedPutt(_ putt: SavedPutt) {
         if putt.isChallenge && !store.hasUnlimited {
-            confirmChallenge(putt)
+            previewingShot = true
+            updateShotHint()
+            dismissOffer()
         } else {
             save()
-            launchConfirmedShotIfNeeded()
         }
+        launchConfirmedShotIfNeeded()
     }
 
     func launchConfirmedShotIfNeeded() {
@@ -140,10 +86,34 @@ extension GameScene {
         round.finishStroke()
         previewingShot = false
         updateShotHint()
-        save()
         if wasChallenge {
-            logChallenge("playForItMissed", hole: gameStats.holeNumber)
-            if needsUnlock { returnToOffer(after: 0.52) }
+            persistChallengeOutcome { scene in
+                scene.logChallenge("playForItMissed", hole: scene.gameStats.holeNumber)
+                if scene.needsUnlock { scene.returnToOffer(after: 0.52) }
+            }
+        } else {
+            save()
+        }
+    }
+
+    /// Keep a settled challenge on screen until its outcome replaces the
+    /// committed in-flight snapshot. A failed disk write cannot unlock input.
+    func persistChallengeOutcome(_ saved: @escaping (GameScene) -> Void) {
+        checkingShot = true
+        if save(immediately: true) {
+            checkingShot = false
+            offerMessage = nil
+            updateShotHint()
+            updatePlayButton()
+            saved(self)
+        } else {
+            offerMessage = "Couldn’t save your result. Retrying…"
+            updateShotHint()
+            updatePlayButton()
+            resumeFrameRate()
+            run(.sequence([.wait(forDuration: 1), .run { [weak self] in
+                self?.persistChallengeOutcome(saved)
+            }]), withKey: "saveChallengeOutcome")
         }
     }
 
@@ -164,15 +134,14 @@ extension GameScene {
         let preview = previewingShot && round.putt == nil && !checkingShot
         backLabel.isHidden = !preview
         let opening = gameStats.holeNumber == 1 && gameStats.holeStrokes == 0
-        let saving = checkingShot && offerMessage != nil && unlockLevelsNode.parent == nil
+        let saving = (previewingShot || checkingShot) && offerMessage != nil && unlockLevelsNode.parent == nil
         hint.isHidden = !opening && !preview && !saving
-        if preview {
+        if saving, let message = offerMessage {
+            hint.attributedText = .stylized(string: message, size: 16, weight: .semibold, rounded: true, outline: CourseSky.background)
+        } else if preview {
             hint.attributedText = .stylized(string: "One shot. Sink it to play free through hole \(round.freeThrough + RoundProgress.length).",
                                             size: 16, weight: .semibold, rounded: true,
                                             outline: CourseSky.background)
-        } else if saving {
-            hint.attributedText = .stylized(string: "Saving your shot…", size: 16,
-                                            weight: .semibold, rounded: true, outline: CourseSky.background)
         }
         layoutHint()
     }

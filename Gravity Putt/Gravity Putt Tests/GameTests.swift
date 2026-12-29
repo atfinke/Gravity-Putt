@@ -585,54 +585,156 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(offer.ball.position, lie)
     }
 
-    func testCloudConflictAdoptsTheFirstReleaseBeforeTheSecondCanLaunch() throws {
+    func testChallengeLaunchesAndCommitsBeforeSignedOutCloudReply() throws {
         final class Database: CourseDatabase {
-            let owner = "test"
-            var saved: CourseArchive?
-            var onSave: ((CourseArchive, Reply) -> Void)?
-            func fetch(_ reply: @escaping Reply) {
-                reply(.success(CloudCourse(owner: owner, record: CKRecord(recordType: "PuttCourse"), archive: saved)))
-            }
+            var fetchReply: Reply?
+            var fetches = 0
+            func fetch(_ reply: @escaping Reply) { fetches += 1; fetchReply = reply }
             func save(_ value: CourseArchive, replacing course: CloudCourse, reply: @escaping Reply) {
-                onSave?(value, reply)
+                XCTFail("Signed-out device should not upload")
             }
         }
+        let scene = checkpoint()
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        defer { SaveUtility.finishPendingWrites(); try? FileManager.default.removeItem(at: path) }
+        let disk = SaveUtility(directory: path, defaults: defaults)
+        let database = Database()
+        scene.cloudSave = CloudSave(disk: disk, database: database)
+        scene.save()
+        tap(scene, at: scene.unlockLevelsNode.playPoint)
+        XCTAssertTrue(scene.canPlay)
+        pull(scene)
+        let shot = try XCTUnwrap(scene.round.putt)
+        XCTAssertFalse(scene.isPlayerReadyForHit)
+        XCTAssertEqual(disk.read()?.round.putt, shot)
+        XCTAssertEqual(disk.read()?.gameStats.holeStrokes, 1)
+        database.fetchReply?(.failure(CKError(.notAuthenticated)))
+        let finished = expectation(description: "signed-out reply handled")
+        DispatchQueue.main.async { finished.fulfill() }
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(scene.round.putt, shot)
+        XCTAssertFalse(scene.isPlayerReadyForHit)
+        XCTAssertEqual(database.fetches, 1)
+        let resumed = game(try XCTUnwrap(disk.read()))
+        XCTAssertEqual(resumed.round.putt, shot)
+        XCTAssertEqual(resumed.gameStats.holeStrokes, 1)
+        XCTAssertFalse(resumed.isPlayerReadyForHit)
+        scene.finishMiss()
+        XCTAssertNil(disk.read()?.round.putt)
+        XCTAssertEqual(disk.read()?.gameStats.holeStrokes, 1)
+        XCTAssertEqual(database.fetches, 1)
+    }
 
+    func testFailedLocalChallengeCommitLeavesSameUnspentShot() throws {
+        final class Database: CourseDatabase {
+            func fetch(_ reply: @escaping Reply) { XCTFail("Failed disk commit must not sync") }
+            func save(_ value: CourseArchive, replacing course: CloudCourse, reply: @escaping Reply) {
+                XCTFail("Failed disk commit must not upload")
+            }
+        }
+        let scene = checkpoint()
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try Data().write(to: path)
+        defer { try? FileManager.default.removeItem(at: path) }
+        scene.cloudSave = CloudSave(disk: SaveUtility(directory: path, defaults: defaults), database: Database())
+        tap(scene, at: scene.unlockLevelsNode.playPoint)
+        let lie = scene.player.position
+        pull(scene)
+        XCTAssertNil(scene.round.putt)
+        XCTAssertEqual(scene.gameStats.holeStrokes, 0)
+        XCTAssertEqual(scene.player.position, lie)
+        XCTAssertTrue(scene.canPlay)
+        XCTAssertTrue(scene.round.canTry(scene.gameStats))
+    }
+
+    func testCloudConflictWaitsForLocalShotThenKeepsOneWholeWinner() throws {
+        final class Database: CourseDatabase {
+            var saved: CourseArchive?
+            let winner: CourseArchive
+            var firstWrite: (() -> Void)?
+            init(winner: CourseArchive) { self.winner = winner }
+            func fetch(_ reply: @escaping Reply) {
+                reply(.success(CloudCourse(owner: "same-player", record: CKRecord(recordType: "PuttCourse"), archive: saved)))
+            }
+            func save(_ value: CourseArchive, replacing course: CloudCourse, reply: @escaping Reply) {
+                XCTAssertNotEqual(value.position.putt, nil)
+                saved = winner
+                firstWrite?()
+                firstWrite = nil
+                reply(.failure(CKError(.serverRecordChanged)))
+            }
+        }
         let first = checkpoint()
         let second = try reload(first)
         tap(first, at: first.unlockLevelsNode.playPoint)
-        tap(second, at: second.unlockLevelsNode.playPoint)
         pull(first)
-        let committed = try CourseArchive(scene: first)
-        let database = Database()
+        first.resetPlayerPosition()
+        first.finishMiss()
+        let winner = try CourseArchive(scene: first)
+        let database = Database(winner: winner)
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
-        defer {
-            SaveUtility.finishPendingWrites()
-            try? FileManager.default.removeItem(at: path)
-        }
+        defer { SaveUtility.finishPendingWrites(); try? FileManager.default.removeItem(at: path) }
         let disk = SaveUtility(directory: path, defaults: defaults)
+        try disk.select(owner: "same-player", data: CourseArchive(scene: second).data)
         second.cloudSave = CloudSave(disk: disk, database: database)
-        let resolved = expectation(description: "install the winning putt")
-        database.onSave = { value, reply in
-            XCTAssertNotEqual(value.position.putt, committed.position.putt)
-            database.saved = committed
-            database.onSave = nil
-            reply(.failure(CKError(.serverRecordChanged)))
-        }
+        let conflicted = expectation(description: "first server write wins")
+        database.firstWrite = { conflicted.fulfill() }
+        var installed = false
+        let replaced = expectation(description: "settled local shot reconciled")
         second.replaceScene = { next in
-            XCTAssertEqual(next.round.putt, first.round.putt)
-            XCTAssertEqual(next.gameStats.holeStrokes, 1)
-            resolved.fulfill()
+            installed = true
+            XCTAssertEqual(try? CourseArchive(scene: next).position, winner.position)
+            XCTAssertEqual(next.round.freeThrough, first.round.freeThrough)
+            replaced.fulfill()
         }
-
+        tap(second, at: second.unlockLevelsNode.playPoint)
         pull(second, distance: 120)
-        XCTAssertTrue(second.checkingShot)
-        XCTAssertFalse(second.canPlay)
-        XCTAssertTrue(second.isPlayerReadyForHit)
+        XCTAssertFalse(second.isPlayerReadyForHit)
+        wait(for: [conflicted], timeout: 3)
+        XCTAssertFalse(installed)
         XCTAssertEqual(disk.read()?.round.putt, second.round.putt)
-        wait(for: [resolved], timeout: 3)
-        XCTAssertTrue(second.isPlayerReadyForHit)
-        XCTAssertEqual(disk.read()?.round.putt, first.round.putt)
+        second.resetPlayerPosition()
+        second.finishMiss()
+        wait(for: [replaced], timeout: 3)
+        XCTAssertEqual(try CourseArchive(scene: XCTUnwrap(disk.read())).position, winner.position)
+    }
+
+    func testAccountSelectionPreservesLegacyAndUnrelatedSlots() throws {
+        final class Database: CourseDatabase {
+            let other: CourseArchive
+            init(other: CourseArchive) { self.other = other }
+            func fetch(_ reply: @escaping Reply) {
+                reply(.success(CloudCourse(owner: "other", record: CKRecord(recordType: "PuttCourse"), archive: other)))
+            }
+            func save(_ value: CourseArchive, replacing course: CloudCourse, reply: @escaping Reply) {
+                XCTFail("Do not upload the previous player's course")
+            }
+        }
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        defer { SaveUtility.finishPendingWrites(); try? FileManager.default.removeItem(at: path) }
+        let disk = SaveUtility(directory: path, defaults: defaults)
+        let legacy = try CourseArchive(scene: game())
+        try disk.write(legacy.data, immediately: true)
+        let guest = try CourseArchive(scene: checkpoint())
+        try disk.select(owner: "signed-out", data: guest.data)
+        let scene = checkpoint()
+        let former = try CourseArchive(scene: scene)
+        try disk.select(owner: "former", data: former.data)
+        let otherScene = game()
+        finish(otherScene, strokes: 2)
+        let other = try CourseArchive(scene: otherScene)
+        let replaced = expectation(description: "install only the new account")
+        scene.cloudSave = CloudSave(disk: disk, database: Database(other: other))
+        scene.replaceScene = { next in
+            XCTAssertEqual(try? CourseArchive(scene: next).position, other.position)
+            replaced.fulfill()
+        }
+        scene.save(immediately: true)
+        wait(for: [replaced], timeout: 3)
+        XCTAssertEqual(disk.owner, "other")
+        XCTAssertEqual(try CourseArchive(scene: XCTUnwrap(disk.read(owner: "former"))).position, former.position)
+        XCTAssertEqual(try CourseArchive(scene: XCTUnwrap(disk.read(owner: "signed-out"))).position, guest.position)
+        XCTAssertEqual(try CourseArchive(scene: XCTUnwrap(disk.read(owner: nil))).position, legacy.position)
     }
 
     func testCancellationPendingAndFailedRestoreCannotBypassLimit() throws {

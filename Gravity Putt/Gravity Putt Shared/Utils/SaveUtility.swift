@@ -45,17 +45,23 @@ final class SaveUtility {
 
     func read() -> GameScene? { read(owner: owner) }
 
-    func read(owner: String?) -> GameScene? {
+    func read(owner: String?) -> GameScene? { try? readValidated(owner: owner) }
+
+    /// Account switching must distinguish an empty slot from a damaged save.
+    func readValidated(owner: String?) throws -> GameScene? {
         let name = name(for: owner)
-        let file = directory.appendingPathComponent(name)
         let data: Data?
         #if os(tvOS)
         data = defaults.data(forKey: owner == nil ? "data" : name)
         #else
-        data = Self.saveQueue.sync { try? Data(contentsOf: file) }
+        let file = directory.appendingPathComponent(name)
+        data = try Self.saveQueue.sync {
+            do { return try Data(contentsOf: file) }
+            catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+        }
         #endif
         guard let data = data else { return nil }
-        return try? JSONDecoder().decode(GameScene.self, from: data)
+        return try JSONDecoder().decode(GameScene.self, from: data)
     }
 
     // Stage a newly selected account before redirecting future saves to it.
@@ -65,13 +71,15 @@ final class SaveUtility {
         defaults.set(owner, forKey: Self.ownerKey)
     }
 
-    static func save(scene: GameScene) {
-        guard let sync = scene.cloudSave else { return }
+    @discardableResult
+    static func save(scene: GameScene, immediately: Bool = false) -> Bool {
+        guard let sync = scene.cloudSave else { return false }
         do {
             let archive = try CourseArchive(scene: scene)
-            sync.save(archive, scene: scene)
+            return sync.save(archive, scene: scene, immediately: immediately)
         } catch {
             print("Unable to encode Gravity Putt: \(error.localizedDescription)")
+            return false
         }
     }
 

@@ -10,7 +10,7 @@ Preview the hole and go back as often as you like. Releasing a valid putt spends
 
 ### Saves and iCloud
 
-Ordinary play saves locally and syncs when iCloud is available. Play for It requires an iCloud connection. The game saves the exact shot locally and confirms it in the private database before launching the ball. If confirmation is interrupted, **Resume Shot** uses the saved direction and power.
+Play saves locally and syncs when iCloud is available. Play for It previews without waiting for iCloud and saves the exact shot atomically on this device before launching the ball. If interrupted, the saved direction and power resume without spending another stroke. Disconnected devices can each attempt the same checkpoint before syncing; this is not a global single-shot guarantee. Same-account reconciliation keeps one whole course according to the existing progress ordering, with the highest earned limit (not added rewards); a settled shot wins over its in-flight snapshot and the server wins ties. Account-specific saves stay separate. An explicit policy for adopting an anonymous guest course into an existing account remains open.
 
 The private CloudKit container is `iCloud.com.andrewfinke.space.golf`. Its `PuttCourse` record named `course` stores a complete course in `progress` (Bytes) or `archive` (Asset) for long games. StoreKit handles purchase ownership separately. Before release, verify both fields in Development, [deploy the schema to Production](https://developer.apple.com/documentation/cloudkit/deploying-an-icloud-container-s-schema), and verify the distribution profile supports the container.
 
@@ -57,7 +57,7 @@ On a physical iPhone, check Game Center sign-in and leaderboard reporting, then 
 - Preview Play for It and go back. A tap or cancelled drag should leave the shot available.
 - Release a shot and relaunch in flight. Confirm the same shot plays once. After an ace, check access through 36 and the next offer on 37.
 - Miss, relaunch and verify that buying in the Apple sandbox preserves the landing and one stroke. Check restore on a fresh installation and upgrade an existing owner separately.
-- With a development iCloud account, verify that a fresh install restores the same progress. With iCloud signed out, confirm ordinary play and restore still work.
+- With a development iCloud account, verify that a fresh install restores the same progress. With iCloud signed out, confirm ordinary play, Play for It and restore still work. Check that a failed local write keeps the shot unspent and that relaunch resumes the exact committed shot.
 
 Compare distinct players who putt (`stroke`), finish the free course (`completed18`), see a price (`unlimitedOfferShown`), attempt a purchase (`purchaseAttempt`) and complete one (`purchaseCompleted`). Track `playForItShot`, `playForItWon` and `playForItMissed` by hole. Finishing 19 records `completed19` on either path. Only a paid first stroke on 19 records `unlimitedPlayed`, so a purchase after a miss is counted separately. Keep cancellations, pending approvals, failures and restores separate. Verify paid units and proceeds in App Store Connect.
 

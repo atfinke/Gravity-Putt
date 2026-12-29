@@ -41,8 +41,14 @@ final class GameStats: Codable, Equatable {
         holeDuration = 0
     }
 
-    func hitShot(power: CGFloat, paid: Bool = false) {
+    func hitShot(power: CGFloat, paid: Bool = false, record: Bool = true) {
         holeStrokes += 1
+        if record { recordShot(power: power, paid: paid) }
+    }
+
+    func undoUncommittedShot() { holeStrokes -= 1 }
+
+    func recordShot(power: CGFloat, paid: Bool) {
         AnalyticsUtility.shared.queue(event: "stroke", parameters: [
             "power": Int(power).description,
             "number": holeNumber.description

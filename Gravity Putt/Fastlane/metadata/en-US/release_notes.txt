@@ -3,3 +3,5 @@ Start putting right away on a new opening hole that shows how gravity bends your
 The aiming arrow now starts at the ball, the trail is easier to see and a tap alone won't count as a stroke. There's less waiting between holes, too.
 
 Come back to the spot where your ball landed on a planet. This update also improves purchase and restore messages.
+
+Play for It lets you earn another 18 holes with one shot, even offline. Your exact shot and progress are saved on your device.

@@ -132,9 +132,10 @@ class GameScene: SKScene, Codable {
         try container.encodeIfPresent(restingPosition, forKey: .restingPosition)
     }
 
-    func save() {
-        guard view != nil else { return }
-        SaveUtility.save(scene: self)
+    @discardableResult
+    func save(immediately: Bool = false) -> Bool {
+        guard view != nil || cloudSave != nil else { return true }
+        return SaveUtility.save(scene: self, immediately: immediately)
     }
 
     // MARK: - Setup
@@ -332,10 +333,6 @@ class GameScene: SKScene, Codable {
                 previewingShot = false
                 updateShotHint()
             }
-            if checkingShot {
-                checkingShot = false
-                updateShotHint()
-            }
         }
         if checkingShot && unlockLevelsNode.parent == nil { return }
         if isTransitioning {
@@ -408,8 +405,11 @@ class GameScene: SKScene, Codable {
         tee = lastLevel?.goalNode
         addLevel()
         activateLevel(duration: duration, earnedRound: earnedRound)
-        if earnedRound { celebrateRound() }
-        save()
+        if earnedRound {
+            persistChallengeOutcome { $0.celebrateRound() }
+        } else {
+            save()
+        }
 
         if gameStats.holeNumber == 3 {
             run(.sequence([.wait(forDuration: duration + 0.1), .run { [weak self] in self?.authenticate() }]))
@@ -517,14 +517,33 @@ class GameScene: SKScene, Codable {
         let impulse = CGPoint(x: -power * sin(aimAssist.zRotation), y: power * cos(aimAssist.zRotation))
         let putt = SavedPutt(impulse: impulse, isChallenge: previewingShot && !store.hasUnlimited)
         round.putt = putt
-        gameStats.hitShot(power: power, paid: store.hasUnlimited)
-        updateScoreLabel()
         if putt.isChallenge {
-            aimAssist.removeAllActions()
-            aimAssist.run(.fadeAlpha(to: 0.45, duration: 0.08))
+            // Change the saved score without emitting an event before the local
+            // atomic write succeeds. A cloud reply is never a launch permission.
+            gameStats.hitShot(power: power, record: false)
+            do {
+                if let sync = cloudSave {
+                    try sync.commit(scene: self)
+                } else if view != nil {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            } catch {
+                round.putt = nil
+                gameStats.undoUncommittedShot()
+                offerMessage = "Couldn’t save your shot. Try again."
+                updateShotHint()
+                updateScoreLabel()
+                return
+            }
+            offerMessage = nil
+            gameStats.recordShot(power: power, paid: false)
             logChallenge("playForItShot", hole: gameStats.holeNumber)
-            confirmChallenge(putt)
+            updateScoreLabel()
+            updateShotHint()
+            launch(putt)
         } else {
+            gameStats.hitShot(power: power, paid: store.hasUnlimited)
+            updateScoreLabel()
             save()
             launch(putt)
         }
