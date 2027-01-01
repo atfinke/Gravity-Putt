@@ -8,7 +8,6 @@
 
 import Foundation
 import GameKit
-import CryptoKit
 
 #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
 import FirebaseAnalytics
@@ -21,7 +20,7 @@ class AnalyticsUtility {
     private let queue = DispatchQueue(label: "com.andrewfinke.space.golf.analytics", qos: .utility)
     private var queued = [(event: String, parameters: [String: String]?)]()
     private var playerObservation: NSObjectProtocol?
-    private var userID: String?
+    private var hasPlayerIdentity = false
     
     private init() {
         Timer.scheduledTimer(withTimeInterval: 20, repeats: true, block: {_ in
@@ -46,9 +45,6 @@ class AnalyticsUtility {
         #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
         guard shared.playerObservation == nil else { return }
         FirebaseApp.configure()
-        Analytics.setUserID(nil)
-        Analytics.setConsent([.analyticsStorage: .granted, .adStorage: .denied, .adUserData: .denied, .adPersonalization: .denied])
-        Analytics.setAnalyticsCollectionEnabled(true)
         shared.playerObservation = NotificationCenter.default.addObserver(
             forName: .GKPlayerAuthenticationDidChangeNotificationName, object: nil, queue: .main
         ) { _ in AnalyticsUtility.shared.refreshPlayerIdentity() }
@@ -60,16 +56,16 @@ class AnalyticsUtility {
         let player = GKLocalPlayer.local
         guard player.isAuthenticated, player.scopedIDsArePersistent(),
               !player.teamPlayerID.isEmpty, player.teamPlayerID != GKPlayerIDNoLongerAvailable else { return nil }
-        return SHA256.hash(data: Data(("com.andrewfinke.games.analytics.team-player-id.v1:" + player.teamPlayerID).utf8))
-            .map { String(format: "%02x", $0) }.joined()
+        return player.teamPlayerID
     }
 
     private func refreshPlayerIdentity() {
         let identifier = playerAnalyticsID()
+        guard identifier != nil || !GKLocalPlayer.local.isAuthenticated else { return }
         queue.async {
-            guard identifier != self.userID else { return }
+            guard identifier != nil || self.hasPlayerIdentity else { return }
             self.flushQueued()
-            self.userID = identifier
+            self.hasPlayerIdentity = identifier != nil
             #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
             Analytics.setUserID(identifier)
             #endif
