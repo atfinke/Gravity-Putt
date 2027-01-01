@@ -24,7 +24,6 @@ class GameViewController: UIViewController {
         }
         #endif
 
-        view.preferredFramesPerSecond = UIScreen.main.maximumFramesPerSecond
         view.alpha = 0
         return view
     }()
@@ -53,6 +52,9 @@ class GameViewController: UIViewController {
         skView.frame = view.bounds
         scene.updateViewport(viewSize: view.bounds.size, safeArea: view.bounds.inset(by: view.safeAreaInsets))
         view.addSubview(skView)
+        if let screen = view.window?.windowScene?.screen {
+            skView.preferredFramesPerSecond = screen.maximumFramesPerSecond
+        }
         skView.presentScene(scene)
 
         UIView.animate(withDuration: 0.2) {

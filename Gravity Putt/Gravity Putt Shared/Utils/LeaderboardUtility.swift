@@ -9,7 +9,7 @@
 import Foundation
 import GameKit
 
-class LeaderboardUtility: NSObject, GKGameCenterControllerDelegate {
+class LeaderboardUtility {
 
     // MARK: - Types -
 
@@ -62,12 +62,10 @@ class LeaderboardUtility: NSObject, GKGameCenterControllerDelegate {
         if completedHoles >= 10 {
             scores[.averageStrokesPerHole] = Int64(averageStrokesPerHole * 1_000)
         }
-        let mapped = scores.map { key, value -> GKScore in
-            let score = GKScore(leaderboardIdentifier: key.rawValue)
-            score.value = value
-            return score
+        for (leaderboard, score) in scores {
+            GKLeaderboard.submitScore(Int(score), context: 0, player: localPlayer,
+                                      leaderboardIDs: [leaderboard.rawValue], completionHandler: { _ in })
         }
-        GKScore.report(mapped, withCompletionHandler: nil)
     }
 
     func authenticate(authController: @escaping (SKController) -> Void,
@@ -94,27 +92,14 @@ class LeaderboardUtility: NSObject, GKGameCenterControllerDelegate {
         }
     }
 
-    func leaderboardController() -> GKGameCenterViewController {
-        let controller = GKGameCenterViewController()
-        controller.gameCenterDelegate = self
-        controller.title = "Game Center"
-        #if !os(tvOS)
-        controller.viewState = .leaderboards
-        #endif
-        
+    func showLeaderboards(from presenter: SKController) {
+        let point = GKAccessPoint.shared
+        point.parentWindow = presenter.view.window
         AnalyticsUtility.shared.queue(event: "showLeaderboards", parameters: nil)
-        return controller
-    }
-
-    // MARK: - GKGameCenterControllerDelegate -
-
-    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
-        #if os(macOS)
-        gameCenterViewController.dismiss(nil)
+        #if os(tvOS)
+        point.trigger(handler: {})
         #else
-        gameCenterViewController.presentingViewController?
-            .dismiss(animated: true, completion: nil)
+        point.trigger(state: .leaderboards, handler: {})
         #endif
-
     }
 }

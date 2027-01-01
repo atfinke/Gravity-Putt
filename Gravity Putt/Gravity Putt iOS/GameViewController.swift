@@ -30,7 +30,6 @@ class GameViewController: UIViewController {
         }
         #endif
 
-        view.preferredFramesPerSecond = UIScreen.main.maximumFramesPerSecond
         view.alpha = 0
         return view
     }()
@@ -54,7 +53,18 @@ class GameViewController: UIViewController {
         super.viewDidLayoutSubviews()
         updateViewport()
 
-        guard skView.scene == nil, view.bounds.width > 0, view.bounds.height > 0 else { return }
+        presentSceneIfReady()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        presentSceneIfReady()
+    }
+
+    private func presentSceneIfReady() {
+        guard skView.scene == nil, view.bounds.width > 0, view.bounds.height > 0,
+              let screen = view.window?.windowScene?.screen else { return }
+        skView.preferredFramesPerSecond = screen.maximumFramesPerSecond
         skView.presentScene(scene)
         UIView.animate(withDuration: 0.2) {
             self.skView.alpha = 1

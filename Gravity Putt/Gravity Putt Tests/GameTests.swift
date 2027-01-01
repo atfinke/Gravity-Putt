@@ -874,16 +874,11 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(store.state, .cancelled)
         XCTAssertTrue(store.handle(.failed, productID: Store.identifier))
         XCTAssertEqual(store.state, .failed)
-        #if os(iOS) && targetEnvironment(simulator)
-        // The default queue binds to its environment on first use, even for a
-        // directly invoked delegate callback. Keep it in the local test store.
-        _ = try startTestSession()
-        #endif
-        store.paymentQueueRestoreCompletedTransactionsFinished(.default())
+        store.completeEmptyRestore()
         XCTAssertEqual(store.state, .noPurchases)
-        store.paymentQueue(.default(), restoreCompletedTransactionsFailedWithError: SKError(.unknown))
+        store.failRestore(cancelled: false)
         XCTAssertEqual(store.state, .restoreFailed)
-        store.paymentQueue(.default(), restoreCompletedTransactionsFailedWithError: SKError(.paymentCancelled))
+        store.failRestore(cancelled: true)
         XCTAssertEqual(store.state, .cancelled)
         XCTAssertFalse(store.hasUnlimited)
         XCTAssertEqual(scene.unlockLevelsNode.action(at: scene.unlockLevelsNode.buyPoint), .retry)
@@ -967,10 +962,25 @@ final class CourseTests: XCTestCase {
     }
 
     private func waitUntilDelivered() {
-        let delivered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            SKPaymentQueue.default().transactions.isEmpty
-        }, object: nil)
+        let delivered = expectation(description: "StoreKit finished delivery")
+        let task = Task { @MainActor in
+            while !Task.isCancelled {
+                var unfinished = false
+                for await result in Transaction.unfinished {
+                    if case .verified(let transaction) = result, transaction.productID == Store.identifier {
+                        unfinished = true
+                        break
+                    }
+                }
+                if !unfinished {
+                    delivered.fulfill()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
         wait(for: [delivered], timeout: 5)
+        task.cancel()
     }
 
     func testLocalStoreKitPurchaseAndRestore() throws {
