@@ -7,23 +7,13 @@
 //
 
 import UIKit
-#if !targetEnvironment(simulator)
-import FirebaseCore
-import FirebaseAnalytics
-#endif
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         #if !targetEnvironment(simulator)
-        if !Debugging.isRunningTests {
-            FirebaseApp.configure()
-            Analytics.setUserID(nil)
-            Analytics.setConsent([.analyticsStorage: .granted, .adStorage: .denied, .adUserData: .denied, .adPersonalization: .denied])
-            Analytics.setAnalyticsCollectionEnabled(true)
-            AnalyticsUtility.shared.startPlayerIdentity()
-        }
+        if !Debugging.isRunningTests { AnalyticsUtility.configure() }
         #endif
 
         return true

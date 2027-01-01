@@ -12,6 +12,7 @@ import CryptoKit
 
 #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
 import FirebaseAnalytics
+import FirebaseCore
 #endif
 
 class AnalyticsUtility {
@@ -41,15 +42,21 @@ class AnalyticsUtility {
         queued = []
     }
 
-    func startPlayerIdentity() {
-        guard playerObservation == nil else { return }
-        playerObservation = NotificationCenter.default.addObserver(
+    static func configure() {
+        #if canImport(FirebaseAnalytics) && !targetEnvironment(simulator)
+        guard shared.playerObservation == nil else { return }
+        FirebaseApp.configure()
+        Analytics.setUserID(nil)
+        Analytics.setConsent([.analyticsStorage: .granted, .adStorage: .denied, .adUserData: .denied, .adPersonalization: .denied])
+        Analytics.setAnalyticsCollectionEnabled(true)
+        shared.playerObservation = NotificationCenter.default.addObserver(
             forName: .GKPlayerAuthenticationDidChangeNotificationName, object: nil, queue: .main
-        ) { [weak self] _ in self?.refreshPlayerIdentity() }
-        refreshPlayerIdentity()
+        ) { _ in AnalyticsUtility.shared.refreshPlayerIdentity() }
+        shared.refreshPlayerIdentity()
+        #endif
     }
 
-    func playerAnalyticsID() -> String? {
+    private func playerAnalyticsID() -> String? {
         let player = GKLocalPlayer.local
         guard player.isAuthenticated, player.scopedIDsArePersistent(),
               !player.teamPlayerID.isEmpty, player.teamPlayerID != GKPlayerIDNoLongerAvailable else { return nil }
