@@ -1178,7 +1178,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1202,7 +1202,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1226,7 +1226,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1250,7 +1250,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1281,7 +1281,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				ARCHS = arm64;
 				OTHER_LDFLAGS = "-ObjC";
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_SWIFT_FLAGS = "-Xfrontend -debug-time-function-bodies";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
@@ -1309,7 +1309,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				ARCHS = arm64;
 				OTHER_LDFLAGS = "-ObjC";
-				MARKETING_VERSION = 2026.12.2;
+				MARKETING_VERSION = 2027.1.1;
 				OTHER_SWIFT_FLAGS = "-Xfrontend -debug-time-function-bodies";
 				PRODUCT_BUNDLE_IDENTIFIER = com.andrewfinke.space.golf;
 				PRODUCT_NAME = "Gravity Putt";
