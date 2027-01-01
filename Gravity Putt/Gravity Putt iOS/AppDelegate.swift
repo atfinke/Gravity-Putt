@@ -7,9 +7,6 @@
 //
 
 import UIKit
-#if !targetEnvironment(simulator)
-import FirebaseCore
-#endif
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -17,7 +14,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         
         #if !targetEnvironment(simulator)
-        if !Debugging.isRunningTests { FirebaseApp.configure() }
+        if !Debugging.isRunningTests { AnalyticsUtility.configure() }
         #endif
         
         return true
