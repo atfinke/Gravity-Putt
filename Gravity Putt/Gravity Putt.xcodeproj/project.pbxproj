@@ -179,15 +179,17 @@
 		14E125CD244421B300D34DF5 /* CircleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1255A244421B300D34DF5 /* CircleRenderer.swift */; };
 		14E125CE244421B300D34DF5 /* CircleRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E1255A244421B300D34DF5 /* CircleRenderer.swift */; };
 		F13000000000000000000005 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000002 /* FirebaseCore */; };
-		F13000000000000000000006 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000003 /* FirebaseAnalytics */; };
+		F13000000000000000000006 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000003 /* FirebaseAnalyticsCore */; };
 		F13000000000000000000007 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000004 /* FirebaseCrashlytics */; };
+		F13000000000000000000017 /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000016 /* FirebasePerformance */; };
 		AA9C04000000000000000001 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1419B425243DAC5B00A74A63 /* GameTests.swift */; };
 		F1300000000000000000000B /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000008 /* FirebaseCore */; };
-		F1300000000000000000000C /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000009 /* FirebaseAnalytics */; };
+		F1300000000000000000000C /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000009 /* FirebaseAnalyticsCore */; };
 		F1300000000000000000000D /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F1300000000000000000000A /* FirebaseCrashlytics */; };
+		F13000000000000000000019 /* FirebasePerformance in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000018 /* FirebasePerformance */; };
 		F1300000000000000000000E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 149C268624464F7200270F8C /* GoogleService-Info.plist */; };
 		F13000000000000000000012 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = F1300000000000000000000F /* FirebaseCore */; };
-		F13000000000000000000013 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000010 /* FirebaseAnalytics */; };
+		F13000000000000000000013 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000010 /* FirebaseAnalyticsCore */; };
 		F13000000000000000000014 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F13000000000000000000011 /* FirebaseCrashlytics */; };
 		F13000000000000000000015 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 149C268624464F7200270F8C /* GoogleService-Info.plist */; };
 /* End PBXBuildFile section */
@@ -286,8 +288,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				F13000000000000000000005 /* FirebaseCore in Frameworks */,
-				F13000000000000000000006 /* FirebaseAnalytics in Frameworks */,
+				F13000000000000000000006 /* FirebaseAnalyticsCore in Frameworks */,
 				F13000000000000000000007 /* FirebaseCrashlytics in Frameworks */,
+				F13000000000000000000017 /* FirebasePerformance in Frameworks */,
 				149C26492445382D00270F8C /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -297,8 +300,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				F1300000000000000000000B /* FirebaseCore in Frameworks */,
-				F1300000000000000000000C /* FirebaseAnalytics in Frameworks */,
+				F1300000000000000000000C /* FirebaseAnalyticsCore in Frameworks */,
 				F1300000000000000000000D /* FirebaseCrashlytics in Frameworks */,
+				F13000000000000000000019 /* FirebasePerformance in Frameworks */,
 				149C264B2445383500270F8C /* StoreKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -308,7 +312,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F13000000000000000000012 /* FirebaseCore in Frameworks */,
-				F13000000000000000000013 /* FirebaseAnalytics in Frameworks */,
+				F13000000000000000000013 /* FirebaseAnalyticsCore in Frameworks */,
 				F13000000000000000000014 /* FirebaseCrashlytics in Frameworks */,
 				14AC4AF42440D937000F6D3C /* GameKit.framework in Frameworks */,
 				149C264D2445383A00270F8C /* StoreKit.framework in Frameworks */,
@@ -560,8 +564,9 @@
 			name = "Gravity Putt iOS";
 			packageProductDependencies = (
 				F13000000000000000000002 /* FirebaseCore */,
-				F13000000000000000000003 /* FirebaseAnalytics */,
+				F13000000000000000000003 /* FirebaseAnalyticsCore */,
 				F13000000000000000000004 /* FirebaseCrashlytics */,
+				F13000000000000000000016 /* FirebasePerformance */,
 			);
 			productName = "Untitled Space Game iOS";
 			productReference = 1400F97B241BF47D003BFED8 /* Gravity Putt.app */;
@@ -582,8 +587,9 @@
 			name = "Gravity Putt tvOS";
 			packageProductDependencies = (
 				F13000000000000000000008 /* FirebaseCore */,
-				F13000000000000000000009 /* FirebaseAnalytics */,
+				F13000000000000000000009 /* FirebaseAnalyticsCore */,
 				F1300000000000000000000A /* FirebaseCrashlytics */,
+				F13000000000000000000018 /* FirebasePerformance */,
 			);
 			productName = "Untitled Space Game tvOS";
 			productReference = 1400F98D241BF47D003BFED8 /* Gravity Putt.app */;
@@ -604,7 +610,7 @@
 			name = "Gravity Putt macOS";
 			packageProductDependencies = (
 				F1300000000000000000000F /* FirebaseCore */,
-				F13000000000000000000010 /* FirebaseAnalytics */,
+				F13000000000000000000010 /* FirebaseAnalyticsCore */,
 				F13000000000000000000011 /* FirebaseCrashlytics */,
 			);
 			productName = "Untitled Space Game macOS";
@@ -1521,40 +1527,50 @@
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
 		};
-		F13000000000000000000003 /* FirebaseAnalytics */ = {
+		F13000000000000000000003 /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
+			productName = FirebaseAnalyticsCore;
 		};
 		F13000000000000000000004 /* FirebaseCrashlytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
 		};
+		F13000000000000000000016 /* FirebasePerformance */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebasePerformance;
+		};
 		F13000000000000000000008 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
 		};
-		F13000000000000000000009 /* FirebaseAnalytics */ = {
+		F13000000000000000000009 /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
+			productName = FirebaseAnalyticsCore;
 		};
 		F1300000000000000000000A /* FirebaseCrashlytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
 		};
+		F13000000000000000000018 /* FirebasePerformance */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebasePerformance;
+		};
 		F1300000000000000000000F /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
 		};
-		F13000000000000000000010 /* FirebaseAnalytics */ = {
+		F13000000000000000000010 /* FirebaseAnalyticsCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = F13000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
+			productName = FirebaseAnalyticsCore;
 		};
 		F13000000000000000000011 /* FirebaseCrashlytics */ = {
 			isa = XCSwiftPackageProductDependency;

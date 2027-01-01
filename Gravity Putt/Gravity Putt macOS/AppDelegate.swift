@@ -8,13 +8,20 @@
 
 import Cocoa
 import FirebaseCore
+import FirebaseAnalytics
 
 @NSApplicationMain
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         UserDefaults.standard.register(defaults: ["NSApplicationCrashOnExceptions": true])
-        if !Debugging.isRunningTests { FirebaseApp.configure() }
+        if !Debugging.isRunningTests {
+            FirebaseApp.configure()
+            Analytics.setUserID(nil)
+            Analytics.setConsent([.analyticsStorage: .granted, .adStorage: .denied, .adUserData: .denied, .adPersonalization: .denied])
+            Analytics.setAnalyticsCollectionEnabled(true)
+            AnalyticsUtility.shared.startPlayerIdentity()
+        }
     }
 
 
