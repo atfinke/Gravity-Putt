@@ -419,9 +419,15 @@ class GameScene: SKScene, Codable {
         if !Debugging.isRunningTests, presentingController != nil, view != nil,
            let completed = gameStats.holeStats.last, store.reviewRequestDue(after: completed) {
             run(.sequence([.wait(forDuration: duration + 0.1), .run { [weak self] in
-                guard let self, self.presentingController != nil, self.view?.scene === self,
+                guard let self, let presenter = self.presentingController, self.view?.scene === self,
                       self.gameStats.holeStats.last == completed else { return }
-                self.store.requestReviewIfDue(after: completed) { SKStoreReviewController.requestReview() }
+                #if os(macOS)
+                guard presenter.view.window != nil else { return }
+                self.store.requestReviewIfDue(after: completed) { AppStore.requestReview(in: presenter) }
+                #else
+                guard let scene = presenter.view.window?.windowScene else { return }
+                self.store.requestReviewIfDue(after: completed) { AppStore.requestReview(in: scene) }
+                #endif
             }]))
         }
         #endif
@@ -894,8 +900,8 @@ class GameScene: SKScene, Codable {
             authenticate()
             return
         }
-        let controller = leaderboardUtility.leaderboardController()
-        presentingController?.present(controller, animated: true, completion: nil)
+        guard let presenter = presentingController, presenter.view.window != nil else { return }
+        leaderboardUtility.showLeaderboards(from: presenter)
     }
 
     func debugMove(x: CGFloat, y: CGFloat) {
